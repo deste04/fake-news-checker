@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import DottedMap from "dotted-map";
+import NextTopLoader from "nextjs-toploader";
 import { ScrollFlag } from "./ScrollFlag";
 import { ShareButton } from "./ShareButton";
 import { Theme } from "@astryxdesign/core/theme";
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body>
         <Theme theme={themes[defaultThemeSlug]}>
+          <NextTopLoader color="var(--color-accent)" showSpinner={false} />
           <div className="world-map" aria-hidden dangerouslySetInnerHTML={{ __html: worldMap }} />
           <ScrollFlag />
           <TopNav

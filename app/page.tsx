@@ -52,12 +52,12 @@ const LIMITS = [
   ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded."],
 ];
 
-// Ratings are free text: a yellow triangle for claims that did not hold up, a green check for confirmed ones,
+// Ratings are free text: a red triangle for claims that did not hold up, a green check for confirmed ones,
 // nothing for the rest ("Missing context", "Mixture"). ponytail: English keywords only, extend if other languages show up.
 const DEBUNKED = /\b(false|fake|satire|satirical|hoax|fabricated|pants on fire|no evidence|incorrect)\b/i;
 const CONFIRMED = /^(true|mostly true|correct|accurate)\b/i;
 function ratingIcon(rating: string) {
-  if (DEBUNKED.test(rating)) return <TriangleAlert size={18} color="var(--color-text-yellow)" aria-label="Did not hold up" />;
+  if (DEBUNKED.test(rating)) return <TriangleAlert size={18} color="var(--color-text-red)" aria-label="Did not hold up" />;
   if (CONFIRMED.test(rating)) return <CircleCheck size={18} color="var(--color-text-green)" aria-label="Confirmed" />;
 }
 
@@ -135,8 +135,9 @@ export default function Home() {
         setResult({ ...data, url: link });
         setBusy(false);
       });
-      // Each link check gets its own address, so the result can be shared or reopened.
-      history.replaceState(null, "", `?url=${encodeURIComponent(link)}`);
+      // Each link check gets its own history entry, so Back returns to the empty form and the result can be shared.
+      const search = `?url=${encodeURIComponent(link)}`;
+      if (location.search !== search) history.pushState(null, "", search);
     } catch (e) {
       startTransition(() => {
         setResult(undefined);
@@ -146,23 +147,32 @@ export default function Home() {
     }
   }
 
-  function reset() {
+  function clear() {
     startTransition(() => {
       setResult(undefined);
       setError(undefined);
       setUrl("");
     });
-    history.replaceState(null, "", location.pathname);
     window.scrollTo({ top: 0 });
   }
 
-  // Opening /?url=<link> checks that link right away. Read on the client so the page stays prerendered.
+  function reset() {
+    clear();
+    history.pushState(null, "", location.pathname);
+  }
+
+  // /?url=<link> checks that link right away, on load and on Back/Forward. Read on the client so the page stays prerendered.
   useEffect(() => {
-    const link = new URLSearchParams(location.search).get("url");
-    if (!link) return;
-    setUrl(link);
-    setBusy(true);
-    run(link);
+    function fromUrl() {
+      const link = new URLSearchParams(location.search).get("url");
+      if (!link) return clear();
+      setUrl(link);
+      setBusy(true);
+      run(link);
+    }
+    fromUrl();
+    addEventListener("popstate", fromUrl);
+    return () => removeEventListener("popstate", fromUrl);
   }, []);
 
   // Desktop shortcuts: F focuses the link field, R starts over from a result. Skipped while typing or with modifiers.

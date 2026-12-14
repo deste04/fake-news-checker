@@ -180,7 +180,8 @@ html[data-scrolled] .site-nav {
   .result-score.result-score {
     align-items: flex-start;
   }
-  .result-actions > * {
+  .result-actions > *,
+  .result-actions button {
     flex: 1 1 100%;
   }
 }
