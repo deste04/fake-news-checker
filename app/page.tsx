@@ -192,7 +192,7 @@ export default function Home() {
                           </span>
                           <ViewTransition key={status} enter="status-in" exit="status-out">
                             <span style={{ color: busy ? undefined : `var(--color-text-${fake ? "red" : "green"})` }}>
-                              <Text as="h2" type="display-3" weight="semibold" color={busy ? undefined : "inherit"}>{status}</Text>
+                              <Text as="h2" type="display-3" weight="semibold" display="block" style={{ lineHeight: 1.15 }} color={busy ? undefined : "inherit"}>{status}</Text>
                             </span>
                           </ViewTransition>
                         </HStack>
@@ -209,7 +209,7 @@ export default function Home() {
                     </StackItem>
                     <VStack gap={0} hAlign="end" className="result-score">
                       <span style={{ color: busy ? "var(--color-text-secondary)" : `var(--color-text-${fake ? "red" : "green"})` }}>
-                        <Text type="display-1" weight="semibold" hasTabularNumbers color="inherit">
+                        <Text type="display-1" weight="semibold" display="block" hasTabularNumbers color="inherit">
                           <TextMorph plugins={countupPlugins}>{`${score}%`}</TextMorph>
                         </Text>
                       </span>
