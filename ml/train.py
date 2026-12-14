@@ -3,6 +3,7 @@
 Usage (from inside ml/):
   python train.py && ./convert.sh                      English, WELFake  -> out/,    public/model
   python train.py it news.csv && ./convert.sh it       Italian, your CSV -> out-it/, public/model-it
+  python train.py it news.csv --all                    same, trained on every outlet (no test): for the shipped model
 
 The Italian CSV needs `text` and `label` columns (0 = real, 1 = fake) and may have a `source` column
 (site or outlet name): with it, whole sources are held out for the test, so the accuracy shows whether
@@ -62,7 +63,7 @@ def clean(text: str, lang: str = "en") -> str:
     return re.sub(LANGS[lang]["leak"], "", text, flags=re.S)
 
 
-def load(lang: str, csv: str | None) -> pd.DataFrame:
+def load(lang: str, csv: str | None, everything: bool = False) -> pd.DataFrame:
     if lang == "en":
         # label: 0 = real, 1 = fake. The HF dataset card says the opposite, but the data says this
         # (61% of the 0s contain "(Reuters)", none of the 1s).
@@ -74,18 +75,31 @@ def load(lang: str, csv: str | None) -> pd.DataFrame:
     df = df[df.text.str.strip().str.len() > 50].drop_duplicates("text")
     df = df.sample(frac=1, random_state=42).reset_index(drop=True)
     if "source" in df:
-        # Test rows come last: whole sources, about 20% of the rows, that training never sees.
-        sources = df.source.drop_duplicates().sample(frac=1, random_state=42)
-        held = set(sources[(df.source.value_counts()[sources].cumsum() <= len(df) * 0.2).to_numpy()])
+        # Same number of rows per label: the larger side is thinned evenly across its outlets (the rows are shuffled,
+        # so each outlet's first n are a random n, and sorting by that rank takes one per outlet in turn).
+        n = df.label.value_counts().min()
+        rank = df.groupby("source").cumcount()
+        df = pd.concat([part.loc[rank[part.index].sort_values(kind="stable").index[:n]] for _, part in df.groupby("label")])
+        df = df.sample(frac=1, random_state=42).reset_index(drop=True)
+        print(f"balanced: {n} rows per label")
+        # Test rows come last: whole sources that training never sees, about 20% of each label's rows, so the test
+        # holds trustworthy and untrustworthy outlets alike (picking from all sources at once once gave only fake ones).
+        held = set()
+        # --all: the shipped model learns from every outlet; its accuracy comes from an earlier run without --all.
+        for _, part in [] if everything else df.groupby("label"):
+            sources = part.source.drop_duplicates().sample(frac=1, random_state=42)
+            counts = part.source.value_counts()[sources].to_numpy()
+            held |= set(sources[counts.cumsum() - counts < len(part) * 0.2])
         df = pd.concat([df[~df.source.isin(held)], df[df.source.isin(held)]], ignore_index=True)
+        df.attrs["train_rows"] = int((~df.source.isin(held)).sum())
         print(f"held-out sources: {sorted(held)}")
     return df
 
 
-def main(lang: str = "en", csv: str | None = None):
-    df = load(lang, csv)
+def main(lang: str = "en", csv: str | None = None, everything: bool = False):
+    df = load(lang, csv, everything)
     tokens = [tokenize(t, lang) for t in df.text]
-    split = int(len(df) * 0.8)
+    split = df.attrs.get("train_rows", int(len(df) * 0.8))
 
     counts = Counter(w for doc in tokens[:split] for w in doc)
     vocab = [w for w, _ in counts.most_common(VOCAB_SIZE - 2)]
@@ -107,8 +121,11 @@ def main(lang: str = "en", csv: str | None = None):
         x[:split], y[:split], validation_split=0.1, epochs=5, batch_size=128,
         callbacks=[tf.keras.callbacks.EarlyStopping(patience=1, restore_best_weights=True)],
     )
-    _, acc = model.evaluate(x[split:], y[split:])
-    print(f"test accuracy: {acc:.4f}")
+    if split < len(df):
+        _, acc = model.evaluate(x[split:], y[split:])
+        pred = model.predict(x[split:], verbose=0)[:, 0] >= 0.5
+        real, fake = (pred[y[split:] == 0] == 0).mean(), (pred[y[split:] == 1] == 1).mean()
+        print(f"test accuracy: {acc:.4f}, real {real:.3f}, fake {fake:.3f}, balanced {(real + fake) / 2:.4f}")
 
     out = OUT if lang == "en" else OUT.with_name(f"out-{lang}")
     out.mkdir(exist_ok=True)
@@ -126,6 +143,7 @@ if __name__ == "__main__":
     assert clean("He lied. Featured image via Getty") == "He lied."
     assert clean("Reuters reported (Reuters) data") == "data"  # ponytail: prefix within 120 chars, rare false positives
     assert clean("ROMA, 3 MAG (ANSA) - Il governo ha votato.", "it") == "Il governo ha votato."
-    if len(sys.argv) > 1 and (sys.argv[1] != "it" or len(sys.argv) != 3):
-        sys.exit("usage: python train.py  |  python train.py it news.csv")
-    main(*sys.argv[1:])
+    args = [a for a in sys.argv[1:] if a != "--all"]
+    if args and (args[0] != "it" or len(args) != 2):
+        sys.exit("usage: python train.py  |  python train.py it news.csv [--all]")
+    main(*args, everything="--all" in sys.argv)

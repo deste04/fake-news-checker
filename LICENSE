@@ -29,16 +29,18 @@ SOFTWARE.
 
 Italian model: public/model-it/
 
-The MIT License above does not cover the files in public/model-it/. They are
-trained on TRADISAN by L. Giordano and M. P. di Buono
-(https://github.com/unior-nlp-research-group/TRADISAN), released under the
-Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International licence
-(CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/).
-As an adaptation of that dataset, public/model-it/ is released under the same
-licence: credit the dataset authors, no commercial use, share adaptations under
-CC BY-NC-SA 4.0.
+public/model-it/ is covered by the MIT License above. It is trained on articles
+that ml/collect.ts gathered from outlets that do not reserve text and data
+mining (EU Directive 2019/790, art. 4; art. 70-quater of Italian law 633/1941).
+Those texts are not distributed with the Software.
 
+Its list of untrustworthy outlets follows Giordano and di Buono:
 Giordano, L. & di Buono, M. P. (2023). Assessing Italian News Reliability in
 the Health Domain through Text Analysis of Headlines. In Proceedings of the 4th
 Conference on Language, Data and Knowledge (LDK 2023).
 https://doi.org/10.34619/srmk-injj
+
+A model trained instead on their TRADISAN dataset with ml/build_it.py is an
+adaptation of that dataset, released under CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/): credit the authors, no
+commercial use, share adaptations under the same licence.

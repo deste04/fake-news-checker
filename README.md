@@ -44,11 +44,19 @@ Errors: `400` no input, `422` link unreadable or text under 30 words.
 
 `lib/model.ts` picks the language from the most common words and scores Italian text with `public/model-it/`.
 
-- **Data:** [TRADISAN](https://github.com/unior-nlp-research-group/TRADISAN) (Giordano & di Buono, LDK 2023, CC BY-NC-SA 4.0), Italian health news from 30 outlets. Labels are per outlet, from the paper's trustworthy and untrustworthy lists (NewsGuard, Media Bias/Fact Check, Bufale.net, Butac). `ml/build_it.py` leaves out the 8 outlets whose robots.txt reserves text and data mining (EU Directive 2019/790, art. 4), caps each outlet at 2,000 articles and balances the classes: 2,794 real, 2,794 fake.
-- **Accuracy:** 57.9% balanced accuracy on outlets the model never saw (82% of real articles, 34% of fake ones), averaged over 6 rounds that each hold out 1 trustworthy and about 4 untrustworthy outlets. Close to chance: treat Italian scores as a weak hint. `train.py`'s own test holds out whole outlets too, but by chance only untrustworthy ones, so its figure (82.3%) only counts fake articles.
-- **Limits:** health topics only, and an outlet's label stands in for each article's. Because of the dataset licence, `public/model-it/` is for non-commercial use.
+- **Data:** 7,086 Italian articles from December 2024 to December 2026, collected by `ml/collect.ts` from 28 outlets: 18 trustworthy (national papers of every leaning, agencies, fact checkers, the ISS) and 10 untrustworthy, from the untrustworthy list of [TRADISAN](https://github.com/unior-nlp-research-group/TRADISAN) (Giordano & di Buono, LDK 2023). Labels are per outlet. Only outlets that don't reserve text and data mining are read (EU Directive 2019/790, art. 4; art. 70-quater of Italian copyright law), each outlet's robots.txt is saved with the date, and the texts stay private in `ml/data/`. `train.py` balances the classes, 2,328 articles each.
+- **Accuracy:** 65.6% balanced accuracy on outlets the model never saw (77% of real articles, 54% of fake ones), averaged over 5 rounds that each hold out a fifth of the outlets on both sides. 75.2% on TRADISAN's articles from 16 other outlets, older and health only. The old TRADISAN model got 48.5% of these outlets' real articles right.
+- **Limits:** untrustworthy political sites are caught less often than health and wellness ones, and an outlet's label stands in for each article's.
 
-Build the CSV and train it with the steps at the top of `ml/build_it.py`.
+To rebuild it, list the outlets in a CSV (`name,label,site`, see the top of `ml/collect.ts`), then:
+
+```sh
+npx tsx ml/collect.ts ml/data/outlets-it.csv --per 300 --out ml/data/own-it.csv
+cd ml && python train.py it data/own-it.csv   # test on held-out outlets
+python train.py it data/own-it.csv --all && ./convert.sh it   # shipped model, every outlet
+```
+
+`ml/build_it.py` still builds the older TRADISAN CSV; a model trained on it falls under TRADISAN's CC BY-NC-SA 4.0 licence (see LICENSE).
 
 To retrain (Python 3.9 to 3.11):
 

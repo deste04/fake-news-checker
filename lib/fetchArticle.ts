@@ -67,13 +67,20 @@ export function robotsReserves(robots: string, path: string) {
   return false;
 }
 
+// robots.txt per site, kept 10 minutes: a batch of articles from one site asks for it once. "" when unreachable.
+const robotsCache = new Map<string, { at: number; text: Promise<string> }>();
+export function robotsTxt(url: URL): Promise<string> {
+  const hit = robotsCache.get(url.origin);
+  if (hit && Date.now() - hit.at < 600_000) return hit.text;
+  const text = fetch(new URL("/robots.txt", url), { redirect: "manual", signal: AbortSignal.timeout(4000), headers: { "user-agent": "Mozilla/5.0 Veritas" } })
+    .then(async (res) => (res.ok ? (await res.text()).slice(0, 500_000) : ""))
+    .catch(() => "");
+  robotsCache.set(url.origin, { at: Date.now(), text });
+  return text;
+}
+
 async function tdmReserved(url: URL) {
-  try {
-    const res = await fetch(new URL("/robots.txt", url), { redirect: "manual", signal: AbortSignal.timeout(4000), headers: { "user-agent": "Mozilla/5.0 Veritas" } });
-    return res.ok && robotsReserves((await res.text()).slice(0, 500_000), url.pathname + url.search);
-  } catch {
-    return false;
-  }
+  return robotsReserves(await robotsTxt(url), url.pathname + url.search);
 }
 
 // The text of every <p>, tags dropped.

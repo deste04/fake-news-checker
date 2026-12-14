@@ -50,7 +50,7 @@ const STEPS = [
 ];
 const LIMITS = [
   ["Style, not facts", "The score never checks whether a claim is true. A sober, well written fake story can pass as real, and a clumsy true one can look fake."],
-  ["English and Italian only", "English articles are scored against US politics from 2015 to 2018, Italian ones against health news. Other languages and topics get unreliable scores."],
+  ["English and Italian only", "English articles are scored against US politics from 2015 to 2018, Italian ones against news from 2025 and 2026, where untrustworthy political sites are the hardest to spot. Other languages and topics get unreliable scores."],
   ["Links can include page clutter", "On some sites menus and captions end up in the text and skew the score."],
   ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded, and sites that reserve their articles from automated analysis are not read: paste their text instead."],
 ];
@@ -523,12 +523,12 @@ export default function Home() {
                       WELFake
                     </Link>
                     , 72,134 English articles from four public datasets.{" "}
+                    7,086 Italian articles from 28 outlets, 18 trustworthy and 10 untrustworthy, from the list of{" "}
                     <Link href="https://github.com/unior-nlp-research-group/TRADISAN" isExternalLink>
                       TRADISAN
                     </Link>
-                    , 5,588 Italian health articles from 30 outlets rated by fact checkers
                   </MetadataListItem>
-                  <MetadataListItem label="Test accuracy">English 94.2% on articles held out from training, from outlets it saw. Italian 57.9% on outlets it never saw, close to chance</MetadataListItem>
+                  <MetadataListItem label="Test accuracy">English 94.2% on articles held out from training, from outlets it saw. Italian 65.6% on outlets it never saw</MetadataListItem>
                   <MetadataListItem label="Where it runs">The score is computed on this server. Nothing is sent to third parties</MetadataListItem>
                   <MetadataListItem label="Your data">Links are checked on the fly and not saved</MetadataListItem>
                 </MetadataList>
@@ -571,7 +571,7 @@ export default function Home() {
               </HStack>
               <HStack gap={2} hAlign="between" wrap="wrap">
                 <Text type="supporting" color="secondary">
-                  Datasets: Verma et al., WELFake, IEEE Transactions on Computational Social Systems, 2021. Giordano and di Buono, TRADISAN, LDK 2023, CC BY-NC-SA 4.0
+                  Datasets: Verma et al., WELFake, IEEE Transactions on Computational Social Systems, 2021. Untrustworthy outlets from Giordano and di Buono, TRADISAN, LDK 2023
                 </Text>
                 <Text type="supporting" color="secondary">
                   Created by <Link href="https://github.com/deste04" isExternalLink>deste04</Link>
