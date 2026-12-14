@@ -22,7 +22,20 @@
   .world-map { display: none; }
 }
 
-/* Touch devices and phones have no Enter key to press. Some phones don't report a coarse pointer, so width and hover count too. */
+/* Sits over the link field's placeholder; left and font come from alignToInput in page.tsx. */
+.placeholder-kbd {
+  position: absolute;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  pointer-events: none;
+  z-index: 1;
+  white-space: pre;
+}
+
+/* Touch devices and phones have no Enter key to press. Some phones don't report a coarse pointer, so width and hover count too. Kept after .placeholder-kbd so its display: flex doesn't win. */
 @media (pointer: coarse), (hover: none), (max-width: 640px) {
   .kbd-hint { display: none; }
 }
@@ -170,4 +183,9 @@ html[data-scrolled] .site-nav {
   .result-actions > * {
     flex: 1 1 100%;
   }
+}
+
+/* Big desktop screens: the home column widens so the page doesn't look lost in the middle. */
+@media (min-width: 1920px) {
+  .page-column { max-width: 1040px !important; }
 }

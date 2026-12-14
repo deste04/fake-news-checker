@@ -76,6 +76,21 @@ function verdictText(fake: boolean, score: number) {
   return fake ? "Leans fake" : "Leans real";
 }
 
+// Puts the overlay where the link input's text starts, in the input's font. Re-measured on resize (the padding uses vw).
+function alignToInput(el: HTMLElement | null) {
+  if (!el) return;
+  function place() {
+    const input = document.getElementById("article-link-input");
+    if (!input || !el?.parentElement) return;
+    const cs = getComputedStyle(input);
+    el.style.left = `${input.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left}px`;
+    el.style.font = cs.font;
+  }
+  place();
+  addEventListener("resize", place);
+  return () => removeEventListener("resize", place);
+}
+
 // Focusable so keyboard users get the tooltip too; tap opens it on touch.
 function InfoTip({ text }: { text: string }) {
   return (
@@ -150,6 +165,23 @@ export default function Home() {
     run(link);
   }, []);
 
+  // Desktop shortcuts: F focuses the link field, R starts over from a result. Skipped while typing or with modifiers.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      const key = e.key.toLowerCase();
+      if (key === "f" && !result && !busy) {
+        e.preventDefault();
+        document.getElementById("article-link-input")?.focus();
+      } else if (key === "r" && result && !busy) {
+        reset();
+      }
+    }
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  });
+
   const fake = result?.verdict === "fake";
   const score = busy || !result ? 0 : Math.round(result.fakeProbability * 100);
   const status = busy
@@ -161,7 +193,7 @@ export default function Home() {
     <>
 
       <Center axis="horizontal" padding={6}>
-        <VStack gap={10} width="100%" maxWidth={720}>
+        <VStack gap={10} width="100%" maxWidth={720} className="page-column">
           <VStack gap={4}>
             {!busy && !result && (
             <VStack gap={2} className="rise" style={{ "--i": 0 } as CSSProperties}>
@@ -291,7 +323,10 @@ export default function Home() {
                       )}
                       <Divider />
                       <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap" className="result-actions">
-                        <Button label="Check another article" variant="secondary" icon={<RotateCcw size={16} />} onClick={reset} />
+                        <HStack gap={2} vAlign="center">
+                          <Button label="Check another article" variant="secondary" icon={<RotateCcw size={16} />} onClick={reset} />
+                          <span className="kbd-hint"><Kbd keys="r" /></span>
+                        </HStack>
                         <Button
                           label={`Open on ${new URL(result.url).hostname.replace(/^www\./, "")}`}
                           variant="ghost"
@@ -318,6 +353,12 @@ export default function Home() {
                     >
                     <div className="input-hint">
                     <span className="input-hint-ring" aria-hidden><span /></span>
+                    {/* Placeholder only takes text: an invisible copy of it, placed and styled like the input's own text, pushes the key badge right after the words. */}
+                    {!url && (
+                      <span className="kbd-hint placeholder-kbd" aria-hidden ref={alignToInput}>
+                        <span style={{ visibility: "hidden" }}>Paste an article link</span> <Kbd keys="f" />
+                      </span>
+                    )}
                     <InputGroup label="Article link" isLabelHidden size="lg" style={{ height: 56, fontSize: 17, "--radius-element": "var(--radius-container)" } as CSSProperties}>
                       <TextInput
                         type="url"
