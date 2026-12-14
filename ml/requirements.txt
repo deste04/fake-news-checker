@@ -1,0 +1,4 @@
+tensorflow==2.15.1
+tensorflowjs==4.17.0
+pandas
+huggingface_hub
