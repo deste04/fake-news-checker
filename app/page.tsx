@@ -170,9 +170,20 @@ export default function Home() {
       setBusy(true);
       run(link);
     }
+    // A client-side link to plain "/" (the Veritas logo) keeps this page mounted, so drop the result here.
+    // Navigation API: not in this TypeScript's DOM types yet.
+    const navigation = (window as unknown as { navigation?: EventTarget }).navigation;
+    function onNavigate(e: Event) {
+      const to = new URL((e as Event & { destination: { url: string } }).destination.url);
+      if (to.pathname === "/" && !to.search && !to.hash) clear();
+    }
     fromUrl();
     addEventListener("popstate", fromUrl);
-    return () => removeEventListener("popstate", fromUrl);
+    navigation?.addEventListener("navigate", onNavigate);
+    return () => {
+      removeEventListener("popstate", fromUrl);
+      navigation?.removeEventListener("navigate", onNavigate);
+    };
   }, []);
 
   // Desktop shortcuts: F focuses the link field, R starts over from a result. Skipped while typing or with modifiers.
