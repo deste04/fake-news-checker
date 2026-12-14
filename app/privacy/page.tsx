@@ -24,7 +24,7 @@ const SECTIONS: [string, React.ReactNode][] = [
   ],
   [
     "What happens to the link you check",
-    "Our server downloads the page, so that site sees a request from our server, not from you. The text is scored in memory. To look up published fact checks, only the article's headline is sent to Google LLC through the Google Fact Check Tools API, without your IP address. Nothing is written to disk and nothing is kept once the result is sent (GDPR art. 6.1.b). The result is an automatic estimate with no legal or similarly significant effect on you (art. 22).",
+    "Our server downloads the page, so that site sees a request from our server, not from you. The text is scored in memory. Nothing is written to disk and nothing is kept once the result is sent (GDPR art. 6.1.b). The result is an automatic estimate with no legal or similarly significant effect on you (art. 22).",
   ],
   [
     "Hosting logs",

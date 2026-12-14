@@ -22,16 +22,17 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { VStack } from "@astryxdesign/core/VStack";
-import { BadgeCheck, ChevronRight, CircleCheck, FileText, Info, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium, TriangleAlert } from "lucide-react";
+import { FileText, Info, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium } from "lucide-react";
 import { Scan } from "loading-dev";
 import { TextMorph } from "torph/react";
 import { countup } from "torph/plugins/countup";
-import { headline, type FactCheck } from "@/lib/factCheck";
 
-type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; title: string; factChecks: FactCheck[] | null };
+type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; title: string };
 
-// Checked on 2026-12-14: Google Fact Check returns "True" first for the Biden page and "Labeled Satire" for the Pope one.
-// Style scores: Biden 2% fake, Pope 99%. Swap them if the pages go away.
+/** "Headline | Site" or "Headline - Site" → "Headline". ponytail: drops anything after the first " - ", fine for most headlines. */
+const headline = (title: string) => title.split(/\s[|–—-]\s/)[0].trim();
+
+// Checked on 2026-12-14: style scores Biden 2% fake, Pope 99%. Swap them if the pages go away.
 const EXAMPLES = [
   { label: "Biden renamed 650 places", url: "https://www.snopes.com/fact-check/biden-rename-geographic-features/" },
   { label: "Pope endorses Trump", url: "https://www.snopes.com/fact-check/pope-francis-donald-trump-endorsement/" },
@@ -43,23 +44,13 @@ const STEPS = [
   ["Split it into words", "Lowercase words and numbers, first 300 only. Words outside the 20,000 it knows count as unknown."],
   ["Score the style", "A small neural network turns those words into one number: how much the text resembles the fake articles it was trained on."],
   ["Give a verdict", "Above 50% the text reads like fake news, below it reads like real reporting. Confidence is how far the score sits from 50%."],
-  ["Look for fact checks", "The headline is searched in Google Fact Check Tools, which collects verdicts published by fact checkers such as PolitiFact and Snopes."],
 ];
 const LIMITS = [
-  ["Style, not facts", "The score never checks whether a claim is true. A sober, well written fake story can pass as real, and a clumsy true one can look fake. Fact checks only show up when someone already published one."],
+  ["Style, not facts", "The score never checks whether a claim is true. A sober, well written fake story can pass as real, and a clumsy true one can look fake."],
   ["English and Italian only", "English articles are scored against US politics from 2015 to 2018, Italian ones against health news. Other languages and topics get unreliable scores."],
   ["Links can include page clutter", "On some sites menus and captions end up in the text and skew the score."],
   ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded."],
 ];
-
-// Ratings are free text: a red triangle for claims that did not hold up, a green check for confirmed ones,
-// nothing for the rest ("Missing context", "Mixture"). ponytail: English keywords only, extend if other languages show up.
-const DEBUNKED = /\b(false|fake|satire|satirical|hoax|fabricated|pants on fire|no evidence|incorrect)\b/i;
-const CONFIRMED = /^(true|mostly true|correct|accurate)\b/i;
-function ratingIcon(rating: string) {
-  if (DEBUNKED.test(rating)) return <TriangleAlert size={18} color="var(--color-text-red)" aria-label="Did not hold up" />;
-  if (CONFIRMED.test(rating)) return <CircleCheck size={18} color="var(--color-text-green)" aria-label="Confirmed" />;
-}
 
 // Signal bars show how far the score sits from the 50% line.
 function signal(confidence: number) {
@@ -308,41 +299,6 @@ export default function Home() {
                           </VStack>
                         ))}
                       </Grid>
-                      {result.factChecks && (
-                        <>
-                          <Divider />
-                          <VStack gap={2}>
-                            <HStack gap={1} vAlign="center">
-                              <BadgeCheck size={14} />
-                              <Text hasCapsize type="supporting" color="secondary">Published fact checks on this headline</Text>
-                              <InfoTip text="Verdicts on this story already published by independent fact checkers." />
-                            </HStack>
-                            {result.factChecks.length ? (
-                              <List hasDividers>
-                                {result.factChecks.map((fc) => (
-                                  <ListItem
-                                    key={fc.url}
-                                    label={fc.claim}
-                                    description={
-                                      <HStack gap={1} vAlign="center" wrap="wrap">
-                                        <Text hasCapsize type="supporting" weight="semibold">{fc.rating}</Text>
-                                        <ChevronRight size={12} aria-hidden />
-                                        <Text hasCapsize type="supporting" color="secondary">{fc.publisher}</Text>
-                                      </HStack>
-                                    }
-                                    endContent={ratingIcon(fc.rating)}
-                                    href={fc.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                  />
-                                ))}
-                              </List>
-                            ) : (
-                              <Text color="secondary" textWrap="pretty">None found. Most stories have never been fact checked, so this says nothing either way.</Text>
-                            )}
-                          </VStack>
-                        </>
-                      )}
                       <Divider />
                       <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap" className="result-actions">
                         <HStack gap={2} vAlign="center">
@@ -461,7 +417,7 @@ export default function Home() {
                     , 5,588 Italian health articles from 30 outlets rated by fact checkers
                   </MetadataListItem>
                   <MetadataListItem label="Test accuracy">English 92.6% on articles held out from training. Italian 70.5% on outlets held out from training</MetadataListItem>
-                  <MetadataListItem label="Where it runs">The score is computed on this server. Only the headline goes to Google, to look up fact checks</MetadataListItem>
+                  <MetadataListItem label="Where it runs">The score is computed on this server. Nothing is sent to third parties</MetadataListItem>
                   <MetadataListItem label="Your data">Links are checked on the fly and not saved</MetadataListItem>
                 </MetadataList>
               </Card>

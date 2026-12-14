@@ -1,4 +1,3 @@
-import { headline, searchFactChecks } from "@/lib/factCheck";
 import { fetchArticle } from "@/lib/fetchArticle";
 import { predictFake } from "@/lib/model";
 
@@ -22,9 +21,7 @@ export async function POST(request: Request) {
   const words = text.split(/\s+/).filter(Boolean).length;
   if (words < MIN_WORDS) return Response.json({ error: "Text too short" }, { status: 422 });
 
-  // Pasted text has no title: its first sentence stands in for the headline.
-  const query = title ? headline(title) : text.split(/(?<=[.!?])\s/)[0];
-  const [{ fake, lang }, factChecks] = await Promise.all([predictFake(text), searchFactChecks(query)]);
+  const { fake, lang } = await predictFake(text);
   return Response.json({
     verdict: fake >= 0.5 ? "fake" : "real",
     fakeProbability: fake,
@@ -33,6 +30,5 @@ export async function POST(request: Request) {
     lang,
     excerpt: text.slice(0, 280),
     title,
-    factChecks,
   });
 }
