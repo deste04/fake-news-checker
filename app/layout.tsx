@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import DottedMap from "dotted-map";
+import { worldMap } from "./worldMap";
 import NextTopLoader from "nextjs-toploader";
 import { NextLinks } from "./NextLinks";
 import { ScrollFlag } from "./ScrollFlag";
@@ -22,16 +22,9 @@ export const metadata: Metadata = {
   keywords: ["fake news checker", "fake news detector", "fact check article", "misinformation", "news credibility", "machine learning"],
   alternates: { canonical: "/" },
   openGraph: { type: "website", siteName: "Veritas", url: "/", title: "Veritas: fake news checker for any article link", description },
-  twitter: { card: "summary", title: "Veritas: fake news checker for any article link", description },
+  twitter: { card: "summary_large_image", title: "Veritas: fake news checker for any article link", description },
 };
 
-// Built once per server start (a few seconds at this density). currentColor lets the CSS tint it for light and dark themes.
-const worldMap = new DottedMap({ height: 75, grid: "diagonal" }).getSVG({
-  radius: 0.22,
-  color: "currentColor",
-  shape: "circle",
-  backgroundColor: "transparent",
-});
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
