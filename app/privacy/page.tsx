@@ -6,8 +6,9 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 
 export const metadata: Metadata = {
-  title: "Veritas privacy policy",
-  description: "Veritas saves nothing about the links you check",
+  title: "Privacy policy",
+  description: "Veritas saves nothing about the links you check: no accounts, no history, no tracking.",
+  alternates: { canonical: "/privacy" },
 };
 
 const EMAIL = <Link href="mailto:destefano.alessandro2004@gmail.com">destefano.alessandro2004@gmail.com</Link>;

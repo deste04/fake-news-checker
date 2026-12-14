@@ -8,11 +8,21 @@ import { Theme } from "@astryxdesign/core/theme";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
 import { ChartRadar } from "lucide-react";
+import { site } from "./sitemap";
 import "./globals.css";
 
+const description =
+  "Paste a news link and see in seconds whether the article reads like fake news. Free, no sign-up: a model trained on 72,000 labelled articles scores its writing style.";
+
 export const metadata: Metadata = {
-  title: "Veritas",
-  description: "Check whether a news story is reliable",
+  metadataBase: new URL(site),
+  title: { default: "Veritas: fake news checker for any article link", template: "%s · Veritas" },
+  description,
+  applicationName: "Veritas",
+  keywords: ["fake news checker", "fake news detector", "fact check article", "misinformation", "news credibility", "machine learning"],
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", siteName: "Veritas", url: "/", title: "Veritas: fake news checker for any article link", description },
+  twitter: { card: "summary", title: "Veritas: fake news checker for any article link", description },
 };
 
 // Built once per server start (a few seconds at this density). currentColor lets the CSS tint it for light and dark themes.
