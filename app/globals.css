@@ -186,7 +186,7 @@ html[data-scrolled] .site-nav {
   }
 }
 
-/* Big desktop screens: the home column widens so the page doesn't look lost in the middle. */
+/* Big desktop screens: the home and privacy columns widen so the page doesn't look lost in the middle. */
 @media (min-width: 1920px) {
   .page-column { max-width: 1040px !important; }
 }

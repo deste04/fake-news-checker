@@ -42,7 +42,7 @@ const SECTIONS: [string, React.ReactNode][] = [
 export default function Privacy() {
   return (
     <Center axis="horizontal" padding={6}>
-      <VStack gap={8} width="100%" maxWidth={720}>
+      <VStack gap={8} width="100%" maxWidth={720} className="page-column">
         <VStack gap={2}>
           <Text as="h1" type="display-2">Privacy policy</Text>
           <Text color="secondary">Last updated 14 December 2026</Text>
