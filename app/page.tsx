@@ -68,6 +68,14 @@ function signal(confidence: number) {
   return { label: "Weak, close call", Icon: SignalLow };
 }
 
+// Headline wording follows how far the score sits from 50%, in the verdict's direction.
+function verdictText(fake: boolean, score: number) {
+  const lean = fake ? score : 100 - score;
+  if (lean >= 90) return fake ? "Reads like fake news" : "Reads like real reporting";
+  if (lean >= 70) return fake ? "Likely fake" : "Likely real";
+  return fake ? "Leans fake" : "Leans real";
+}
+
 // Focusable so keyboard users get the tooltip too; tap opens it on touch.
 function InfoTip({ text }: { text: string }) {
   return (
@@ -146,7 +154,7 @@ export default function Home() {
   const score = busy || !result ? 0 : Math.round(result.fakeProbability * 100);
   const status = busy
     ? "Downloading the page"
-    : fake ? "Likely fake" : "Likely real";
+    : verdictText(fake, score);
   const strength = result && signal(result.confidence);
 
   return (
