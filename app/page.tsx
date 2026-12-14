@@ -313,9 +313,11 @@ export default function Home() {
                         />
                       ))}
                       <StackItem size="fill" />
-                      <Text type="supporting" color="secondary">
-                        or press <Kbd keys="enter" />
-                      </Text>
+                      <span className="kbd-hint">
+                        <Text type="supporting" color="secondary">
+                          or press <Kbd keys="enter" />
+                        </Text>
+                      </span>
                     </HStack>
                   </VStack>
 

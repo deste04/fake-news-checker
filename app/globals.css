@@ -22,6 +22,11 @@
   .world-map { display: none; }
 }
 
+/* Touch devices have no Enter key to press. */
+@media (pointer: coarse) {
+  .kbd-hint { display: none; }
+}
+
 /* Same-page anchors drop on narrow phones so Share and GitHub fit on the nav row. */
 @media (max-width: 480px) {
   .nav-anchor {
