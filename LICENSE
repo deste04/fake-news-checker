@@ -1,4 +1,4 @@
-MIT License
+MIT License with attribution
 
 Copyright (c) 2026 deste04
 
@@ -11,6 +11,11 @@ furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
+
+Any application, website or service that uses the Software, in whole or in
+substantial part, must credit the author, deste04
+(https://github.com/deste04), in a place its users can see, such as a footer,
+an about page or the documentation.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
