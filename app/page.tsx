@@ -179,7 +179,7 @@ export default function Home() {
             <div className="rise" style={{ "--i": 1 } as CSSProperties}>
             <ViewTransition default="hero-card">
             {busy || result ? (
-              <Card variant={busy ? "default" : fake ? "red" : "green"} elevation="med" padding={6} aria-live="polite">
+              <Card variant={busy ? "default" : fake ? "red" : "green"} elevation="med" padding={6} aria-live="polite" className="result-card">
                 <VStack gap={6}>
                   {/* Verdict left, score right; the score drops below when the card is too narrow. */}
                   <HStack gap={4} vAlign="center" wrap="wrap">
@@ -207,7 +207,7 @@ export default function Home() {
                         </Text>
                       </VStack>
                     </StackItem>
-                    <VStack gap={0} hAlign="end">
+                    <VStack gap={0} hAlign="end" className="result-score">
                       <span style={{ color: busy ? "var(--color-text-secondary)" : `var(--color-text-${fake ? "red" : "green"})` }}>
                         <Text type="display-1" weight="semibold" hasTabularNumbers color="inherit">
                           <TextMorph plugins={countupPlugins}>{`${score}%`}</TextMorph>
@@ -290,7 +290,7 @@ export default function Home() {
                         </>
                       )}
                       <Divider />
-                      <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
+                      <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap" className="result-actions">
                         <Button label="Check another article" variant="secondary" icon={<RotateCcw size={16} />} onClick={reset} />
                         <Button
                           label={`Open on ${new URL(result.url).hostname.replace(/^www\./, "")}`}

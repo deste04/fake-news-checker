@@ -154,3 +154,20 @@ html[data-scrolled] .site-nav {
 @media (prefers-reduced-motion: reduce) {
   .input-hint-ring { display: none; }
 }
+
+/* Result card on phones: tighter padding, score under the verdict aligned left, full-width buttons.
+   Doubled class beats Astryx's single-class padding. */
+@media (max-width: 480px) {
+  .result-card.result-card {
+    --container-padding-inline-start: var(--spacing-4);
+    --container-padding-inline-end: var(--spacing-4);
+    --container-padding-block-start: var(--spacing-5);
+    --container-padding-block-end: var(--spacing-5);
+  }
+  .result-score.result-score {
+    align-items: flex-start;
+  }
+  .result-actions > * {
+    flex: 1 1 100%;
+  }
+}
