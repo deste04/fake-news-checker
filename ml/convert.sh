@@ -1,5 +1,5 @@
 #!/bin/sh
-# Converte model.h5 in formato TensorFlow.js e copia il vocabolario in public/model
+# Converts model.h5 to TensorFlow.js format and copies the vocabulary to public/model
 set -e
 cd "$(dirname "$0")"
 tensorflowjs_converter --input_format=keras ./out/model.h5 ../public/model

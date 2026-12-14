@@ -1,29 +1,29 @@
 # Veritas
 
-Sito Next.js che stima se una notizia è vera o falsa con una rete neurale TensorFlow addestrata sul dataset ISOT Fake News.
+Next.js site that estimates whether a news story is real or fake, using a TensorFlow neural network trained on the WELFake dataset.
 
-## Struttura
+## Structure
 
 ```
-ml/                 script Python: training e conversione del modello
-  train.py          scarica ISOT da Hugging Face, allena, salva out/model.h5 + out/vocab.json
+ml/                 Python scripts: training and model conversion
+  train.py          downloads WELFake from Hugging Face, trains, saves out/model.h5 + out/vocab.json
   convert.sh        tensorflowjs_converter -> public/model
-public/model/       modello TensorFlow.js (model.json, pesi .bin, vocab.json)
-lib/model.ts        carica il modello in Node e fa la predizione
-lib/fetchArticle.ts scarica un URL e ne estrae il testo (con blocco IP privati)
-app/api/verify/     route API
-app/page.tsx        interfaccia
-docs/               TODO legale
+public/model/       TensorFlow.js model (model.json, .bin weights, vocab.json)
+lib/model.ts        loads the model in Node and runs the prediction
+lib/fetchArticle.ts downloads a URL and extracts its text (blocks private IPs)
+app/api/verify/     API route
+app/page.tsx        UI
 ```
 
-## Modello
+## Model
 
-- Dataset: [`Phoenyx83/ISOT-Fake-News-Dataset-FineTuned-2022`](https://huggingface.co/datasets/Phoenyx83/ISOT-Fake-News-Dataset-FineTuned-2022), CSV raw. Etichetta 0 vera (Reuters), 1 falsa. Il prefisso "(Reuters)" è già rimosso, così il modello non impara la scorciatoia.
-- Tokenizzazione: minuscolo, regex `[a-z0-9']+`, top 20.000 parole, 300 token. La stessa regex è in `train.py` e `lib/model.ts`: se cambi una, cambia l'altra.
-- Rete: Embedding(64) -> GlobalAveragePooling -> Dropout -> Dense(32) -> Dense(1, sigmoid).
-- Limiti: solo inglese, notizie politiche USA 2015-2017. Su ISOT l'accuratezza è molto alta ma fuori distribuzione cala parecchio.
+- Dataset: [`davanstrien/WELFake`](https://huggingface.co/datasets/davanstrien/WELFake), about 72k articles merged from Kaggle, McIntire, Reuters and BuzzFeed. Label 0 real, 1 fake: the dataset card says the opposite, but the data confirms this mapping.
+- Cleaning: `train.py` strips the `WASHINGTON (Reuters) - ` prefix and the trailing `Featured image via ...`, so the model can't learn those shortcuts. Texts under 50 characters and duplicates are dropped.
+- Tokenization: lowercase, regex `[a-z0-9']+`, top 20,000 words, 300 tokens. The same regex lives in `train.py` and `lib/model.ts`: change one, change the other.
+- Network: Embedding(64) -> GlobalAveragePooling -> Dropout -> Dense(32) -> Dense(1, sigmoid).
+- Limits: English only, mostly US politics 2015-2018. It is a style classifier, not a fact checker: accuracy drops a lot out of distribution.
 
-### Rigenerare il modello
+### Regenerating the model
 
 ```sh
 cd ml
@@ -33,17 +33,17 @@ python train.py
 ./convert.sh
 ```
 
-TensorFlow 2.15 + tensorflowjs 4.17 (Keras 2, salvataggio `.h5` compatibile col converter). Python 3.9-3.11.
+TensorFlow 2.15 + tensorflowjs 4.17 (Keras 2, `.h5` output compatible with the converter). Python 3.9-3.11.
 
 ## API
 
-`POST /api/verify` con JSON `{ "url": "https://..." }` oppure `{ "text": "..." }`.
+`POST /api/verify` with JSON `{ "url": "https://..." }` or `{ "text": "..." }`.
 
 ```json
 { "verdict": "fake", "fakeProbability": 0.97, "confidence": 0.97, "words": 412, "excerpt": "..." }
 ```
 
-Errori: `400` input mancante, `422` link non leggibile o testo sotto 30 parole.
+Errors: `400` missing input, `422` unreadable link or text under 30 words.
 
 ```sh
 curl -X POST localhost:3000/api/verify -H 'content-type: application/json' -d '{"text":"..."}'
@@ -51,22 +51,22 @@ curl -X POST localhost:3000/api/verify -H 'content-type: application/json' -d '{
 
 ## Frontend
 
-Solo queste librerie, nessun componente primitivo custom:
-- [Astryx](https://astryx.atmeta.com/) (`@astryxdesign/core`, tema `neutral`)
+Only these libraries, no custom primitive components:
+- [Astryx](https://astryx.atmeta.com/) (`@astryxdesign/core`, `neutral` theme)
 - [lucide-react](https://lucide.dev/icons/)
 - [loading-dev](https://loading.dev/)
 - [torph](https://torph.lochie.me/)
 
-Copy UI: testi brevi, niente trattino lungo, niente puntino mediano.
+UI copy: short texts, no em dash, no middle dot.
 
-## Sviluppo
+## Development
 
 ```sh
 npm install
 npm run dev
 ```
 
-## Da fare
+## To do
 
-- Privacy e documenti legali: vedi [docs/TODO-legal.md](docs/TODO-legal.md)
-- Rate limit sulla route API prima della messa online
+- Privacy policy (`/privacy`): fill in the [BRACKETS] placeholders and have it reviewed by a lawyer
+- Rate limit on the API route before going live

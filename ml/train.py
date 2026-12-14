@@ -1,6 +1,6 @@
-"""Allena un classificatore fake/real sul dataset ISOT e salva model.h5 + vocab.json.
+"""Trains a fake/real classifier on the WELFake dataset and saves model.h5 + vocab.json.
 
-Uso: python train.py   (da dentro ml/, poi ./convert.sh)
+Usage: python train.py   (from inside ml/, then ./convert.sh)
 """
 import json
 import re
@@ -12,11 +12,14 @@ import pandas as pd
 import tensorflow as tf
 from huggingface_hub import hf_hub_download
 
-REPO = "Phoenyx83/ISOT-Fake-News-Dataset-FineTuned-2022"
-VOCAB_SIZE = 20000  # 0 = padding, 1 = parola sconosciuta
+REPO = "davanstrien/WELFake"
+FILE = "data/train-00000-of-00001-290868f0a36350c5.parquet"
+VOCAB_SIZE = 20000  # 0 = padding, 1 = unknown word
 MAX_LEN = 300
 OUT = Path(__file__).parent / "out"
-TOKEN_RE = re.compile(r"[a-z0-9']+")  # deve restare identica a lib/model.ts
+TOKEN_RE = re.compile(r"[a-z0-9']+")  # must stay identical to lib/model.ts
+# Style shortcuts inherited from ISOT: "WASHINGTON (Reuters) - " on real news, "Featured image via ..." on fake news.
+LEAK_RE = re.compile(r"^.{0,120}?\(Reuters\)\s*-?\s*|\s*Featured image.*$", re.S)
 
 
 def tokenize(text: str) -> list[str]:
@@ -28,13 +31,15 @@ def encode(tokens, index):
     return ids + [0] * (MAX_LEN - len(ids))
 
 
+def clean(text: str) -> str:
+    return LEAK_RE.sub("", text)
+
+
 def load() -> pd.DataFrame:
-    # label: 0 = vera (Reuters), 1 = falsa. Il prefisso "(Reuters)" è già rimosso nei CSV raw.
-    frames = [
-        pd.read_csv(hf_hub_download(REPO, f, repo_type="dataset"))
-        for f in ("raw/True ok v2.csv", "raw/Fake ok.csv")
-    ]
-    df = pd.concat(frames).dropna(subset=["text", "type"])
+    # label: 0 = real, 1 = fake. The HF dataset card says the opposite, but the data says this
+    # (61% of the 0s contain "(Reuters)", none of the 1s).
+    df = pd.read_parquet(hf_hub_download(REPO, FILE, repo_type="dataset")).dropna(subset=["text", "label"])
+    df["text"] = df.text.map(clean)
     df = df[df.text.str.strip().str.len() > 50].drop_duplicates("text")
     return df.sample(frac=1, random_state=42).reset_index(drop=True)
 
@@ -49,7 +54,7 @@ def main():
     index = {w: i + 2 for i, w in enumerate(vocab)}
 
     x = np.array([encode(t, index) for t in tokens], dtype="int32")
-    y = df.type.to_numpy(dtype="float32")
+    y = df.label.to_numpy(dtype="float32")
 
     model = tf.keras.Sequential([
         tf.keras.Input(shape=(MAX_LEN,), dtype="int32"),
@@ -75,4 +80,7 @@ def main():
 if __name__ == "__main__":
     assert tokenize("Hello, World! It's 2017") == ["hello", "world", "it's", "2017"]
     assert encode(["a", "zzz"], {"a": 2}) [:3] == [2, 1, 0]
+    assert clean("WASHINGTON (Reuters) - The Senate voted.") == "The Senate voted."
+    assert clean("He lied. Featured image via Getty") == "He lied."
+    assert clean("Reuters reported (Reuters) data") == "data"  # ponytail: prefix within 120 chars, rare false positives
     main()

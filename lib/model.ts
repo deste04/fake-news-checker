@@ -3,7 +3,7 @@ import path from "node:path";
 import * as tf from "@tensorflow/tfjs";
 
 const DIR = path.join(process.cwd(), "public", "model");
-const TOKEN_RE = /[a-z0-9']+/g; // deve restare identica a ml/train.py
+const TOKEN_RE = /[a-z0-9']+/g; // must stay identical to ml/train.py
 
 type Loaded = { model: tf.LayersModel; index: Map<string, number>; maxLen: number };
 let loading: Promise<Loaded> | undefined;
@@ -22,7 +22,7 @@ async function load(): Promise<Loaded> {
   return { model, index, maxLen: vocab.maxLen };
 }
 
-/** Probabilità (0..1) che il testo sia una notizia falsa. */
+/** Probability (0..1) that the text is fake news. */
 export async function predictFake(text: string): Promise<number> {
   loading ??= load();
   const { model, index, maxLen } = await loading;

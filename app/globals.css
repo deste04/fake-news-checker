@@ -1,2 +1,23 @@
 @import '@astryxdesign/core/reset.css';
 @import '@astryxdesign/core/astryx.css';
+
+/* World map behind the hero, top right: news comes from everywhere. Decorative only. */
+.world-map {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: min(62vw, 980px);
+  color: var(--color-text-secondary);
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: -1;
+  mask-image: radial-gradient(ellipse 80% 80% at 100% 0%, #000 35%, transparent 80%);
+}
+.world-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 768px) {
+  .world-map { display: none; }
+}
