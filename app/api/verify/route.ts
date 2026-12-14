@@ -24,12 +24,13 @@ export async function POST(request: Request) {
 
   // Pasted text has no title: its first sentence stands in for the headline.
   const query = title ? headline(title) : text.split(/(?<=[.!?])\s/)[0];
-  const [fake, factChecks] = await Promise.all([predictFake(text), searchFactChecks(query)]);
+  const [{ fake, lang }, factChecks] = await Promise.all([predictFake(text), searchFactChecks(query)]);
   return Response.json({
     verdict: fake >= 0.5 ? "fake" : "real",
     fakeProbability: fake,
     confidence: Math.max(fake, 1 - fake),
     words,
+    lang,
     excerpt: text.slice(0, 280),
     title,
     factChecks,

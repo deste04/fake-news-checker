@@ -1,2 +1,6 @@
 out/
 .venv/
+data/
+out-*/
+TRADISAN_*
+joined.zip

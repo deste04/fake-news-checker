@@ -24,3 +24,21 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+
+Italian model: public/model-it/
+
+The MIT License above does not cover the files in public/model-it/. They are
+trained on TRADISAN by L. Giordano and M. P. di Buono
+(https://github.com/unior-nlp-research-group/TRADISAN), released under the
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International licence
+(CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/).
+As an adaptation of that dataset, public/model-it/ is released under the same
+licence: credit the dataset authors, no commercial use, share adaptations under
+CC BY-NC-SA 4.0.
+
+Giordano, L. & di Buono, M. P. (2023). Assessing Italian News Reliability in
+the Health Domain through Text Analysis of Headlines. In Proceedings of the 4th
+Conference on Language, Data and Knowledge (LDK 2023).
+https://doi.org/10.34619/srmk-injj
