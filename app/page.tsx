@@ -465,7 +465,7 @@ export default function Home() {
                         // Arrow ahead of the label, turning down when open: reads as a disclosure at a glance.
                         chevronPosition="start"
                         trigger={
-                          <HStack gap={2} vAlign="center" wrap="wrap">
+                          <HStack gap={2} vAlign="center" wrap="wrap" className="paste-trigger">
                             <Text weight="medium">Paste the text instead</Text>
                             <Text type="supporting" color="secondary">for paywalls and sites that block downloads</Text>
                           </HStack>

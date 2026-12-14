@@ -186,6 +186,13 @@ html[data-scrolled] .site-nav {
   }
 }
 
+/* On phones the hint wraps under the label: the gap stays between them side by side, not between the lines. */
+.paste-trigger.paste-trigger { row-gap: 0; }
+/* On phones the open box gets air under the two-line trigger. */
+@media (max-width: 480px) {
+  .paste-card { margin-top: var(--spacing-3); }
+}
+
 /* The paste box in the error banner keeps a fixed size: no resize grip. */
 .paste-box textarea { resize: none; }
 /* Icon, message and the Check text button share one centre line in the error header. */
