@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
@@ -18,30 +18,25 @@ import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList"
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Section } from "@astryxdesign/core/Section";
 import { StackItem } from "@astryxdesign/core/Stack";
-import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { Text } from "@astryxdesign/core/Text";
-import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import { FileText, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium, TextQuote } from "lucide-react";
+import { FileText, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium } from "lucide-react";
 import { Scan } from "loading-dev";
 import { TextMorph } from "torph/react";
 import { countup } from "torph/plugins/countup";
-import { odometer } from "torph/plugins/odometer";
 
-type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url?: string };
+type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string };
 
-const MIN_WORDS = 30; // same as app/api/verify
 // Checked on 2026-12-14: NPR scores 3% fake, The Onion 100%. Swap them if the pages go away.
 const EXAMPLES = [
   { label: "NPR news story", url: "https://text.npr.org/nx-s1-6077505" },
   { label: "The Onion satire", url: "https://theonion.com/aldi-ceo-chased-off-from-whole-foods-dumpsters/" },
 ];
 const countupPlugins = [countup()];
-const odometerPlugins = [odometer()];
 
 const STEPS = [
-  ["Read the article", "From a link, Veritas downloads the page and keeps the text of its paragraphs. Pasted text is used as is."],
+  ["Read the article", "Veritas downloads the page and keeps the text of its paragraphs."],
   ["Split it into words", "Lowercase words and numbers, first 300 only. Words outside the 20,000 it knows count as unknown."],
   ["Score the style", "A small neural network turns those words into one number: how much the text resembles the fake articles it was trained on."],
   ["Give a verdict", "Above 50% the text reads like fake news, below it reads like real reporting. Confidence is how far the score sits from 50%."],
@@ -49,8 +44,8 @@ const STEPS = [
 const LIMITS = [
   ["Style, not facts", "It never checks whether a claim is true. A sober, well written false story can pass as real, and a clumsy true one can look fake."],
   ["English, 2015 to 2018", "The training articles are English, mostly US politics from those years. Other languages and topics get unreliable scores."],
-  ["Links can include page clutter", "On some sites menus and captions end up in the text and skew the score. If a verdict looks off, paste the article text instead."],
-  ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded. Paste the text in that case."],
+  ["Links can include page clutter", "On some sites menus and captions end up in the text and skew the score."],
+  ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded."],
 ];
 
 // Signal bars show how far the score sits from the 50% line.
@@ -61,32 +56,34 @@ function signal(confidence: number) {
 }
 
 export default function Home() {
-  const [mode, setMode] = useState("url");
   const [url, setUrl] = useState("");
-  const [text, setText] = useState("");
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const urlOk = /^https?:\/\/\S+\.\S+/.test(url.trim());
-  const ready = mode === "url" ? urlOk : words >= MIN_WORDS;
 
   // example: a link from EXAMPLES, checked right away without waiting for state to update.
   async function verify(example?: string) {
-    if ((!example && !ready) || busy) return;
-    const link = example ?? (mode === "url" ? url.trim() : undefined);
+    if ((!example && !urlOk) || busy) return;
+    const link = example ?? url.trim();
     setBusy(true);
     setError(undefined);
+    await run(link);
+  }
+
+  async function run(link: string) {
     try {
       const res = await fetch("/api/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(link ? { url: link } : { text }),
+        body: JSON.stringify({ url: link }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       setResult({ ...data, url: link });
+      // Each link check gets its own address, so the result can be shared or reopened.
+      history.replaceState(null, "", `?url=${encodeURIComponent(link)}`);
     } catch (e) {
       setResult(undefined);
       setError(e instanceof Error ? e.message : "Unexpected error");
@@ -99,18 +96,23 @@ export default function Home() {
     setResult(undefined);
     setError(undefined);
     setUrl("");
-    setText("");
+    history.replaceState(null, "", location.pathname);
   }
 
-  function switchMode(next: string) {
-    setMode(next);
-    setError(undefined);
-  }
+  // Opening /?url=<link> checks that link right away. Read on the client so the page stays prerendered.
+  useEffect(() => {
+    const link = new URLSearchParams(location.search).get("url");
+    if (!link) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing from the address bar once, on load
+    setUrl(link);
+    setBusy(true);
+    run(link);
+  }, []);
 
   const fake = result?.verdict === "fake";
   const score = busy || !result ? 0 : Math.round(result.fakeProbability * 100);
   const status = busy
-    ? mode === "url" ? "Downloading the page" : "Scoring the style"
+    ? "Downloading the page"
     : fake ? "Likely fake" : "Likely real";
   const strength = result && signal(result.confidence);
 
@@ -123,6 +125,9 @@ export default function Home() {
             <VStack gap={2}>
               <Text as="h1" type="display-2" textWrap="balance">
                 Does this article read like fake news?
+              </Text>
+              <Text color="secondary" textWrap="pretty">
+                Paste a news link. Veritas scores its writing style against 72,000 labelled news articles.
               </Text>
             </VStack>
 
@@ -182,11 +187,7 @@ export default function Home() {
                         {[
                           { label: "Signal", value: strength.label, icon: <strength.Icon size={14} /> },
                           { label: "Words read", value: result.words.toLocaleString("en-US"), icon: <FileText size={14} /> },
-                          {
-                            label: "Source",
-                            value: result.url ? new URL(result.url).hostname.replace(/^www\./, "") : "Pasted text",
-                            icon: result.url ? <Link2 size={14} /> : <TextQuote size={14} />,
-                          },
+                          { label: "Source", value: new URL(result.url).hostname.replace(/^www\./, ""), icon: <Link2 size={14} /> },
                         ].map(({ label, value, icon }) => (
                           <VStack key={label} gap={1}>
                             <HStack gap={1} vAlign="center">
@@ -200,15 +201,13 @@ export default function Home() {
                       <Divider />
                       <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
                         <Button label="Check another article" variant="secondary" icon={<RotateCcw size={16} />} onClick={reset} />
-                        {result.url && (
-                          <Button
-                            label={`Open on ${new URL(result.url).hostname.replace(/^www\./, "")}`}
-                            variant="ghost"
-                            href={result.url}
-                            target="_blank"
-                            icon={<SquareArrowOutUpRight size={16} />}
-                          />
-                        )}
+                        <Button
+                          label={`Open on ${new URL(result.url).hostname.replace(/^www\./, "")}`}
+                          variant="ghost"
+                          href={result.url}
+                          target="_blank"
+                          icon={<SquareArrowOutUpRight size={16} />}
+                        />
                       </HStack>
                     </>
                   )}
@@ -216,13 +215,6 @@ export default function Home() {
               </Card>
             ) : (
               <>
-              <VStack gap={3}>
-                <TabList value={mode} onChange={switchMode} size="sm" layout="fill">
-                  <Tab value="url" label="Link" icon={<Link2 size={14} />} />
-                  <Tab value="text" label="Text" icon={<FileText size={14} />} />
-                </TabList>
-
-                {mode === "url" ? (
                   <VStack gap={3}>
                     {/* Field gives the joined bar the attached warning box (InputGroup only does detached). */}
                     <Field
@@ -271,55 +263,16 @@ export default function Home() {
                       </Text>
                     </HStack>
                   </VStack>
-                ) : (
-                  <VStack gap={3}>
-                    <TextArea
-                      size="lg"
-                      label="Article text"
-                      isLabelHidden
-                      placeholder="Paste the article here. Only the first 300 words are scored."
-                      value={text}
-                      onChange={setText}
-                      rows={8}
-                      onKeyDown={(e: React.KeyboardEvent) => {
-                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) verify();
-                      }}
-                    />
-                    <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
-                      <HStack gap={1} vAlign="center">
-                        <Text type="supporting" color={words >= MIN_WORDS ? "primary" : "secondary"} hasTabularNumbers>
-                          <TextMorph plugins={odometerPlugins}>{String(words)}</TextMorph>
-                        </Text>
-                        <Text type="supporting" color="secondary">
-                          {words >= MIN_WORDS ? "words, ready" : `of ${MIN_WORDS} words needed`}
-                        </Text>
-                      </HStack>
-                      <HStack gap={3} vAlign="center">
-                        <Kbd keys="mod+enter" />
-                        <Button label="Check article" variant="primary" size="lg" icon={<ScanSearch size={18} />} isLoading={busy} isDisabled={!ready} onClick={() => verify()} />
-                      </HStack>
-                    </HStack>
-                  </VStack>
-                )}
-              </VStack>
 
               {error && (
                 <Banner
                   status="error"
                   title={error}
-                  description={mode === "url" ? "Some sites block downloads. Pasting the article text works on any site." : undefined}
-                  endContent={
-                    mode === "url" ? (
-                      <Button label="Paste text instead" variant="secondary" size="sm" icon={<FileText size={16} />} onClick={() => switchMode("text")} />
-                    ) : undefined
-                  }
+                  description="Some sites block downloads. Try another article."
                 />
               )}
               </>
             )}
-            <Text color="secondary" textWrap="pretty">
-              Paste a link or the article text. Veritas scores its writing style against 72,000 labelled news articles.
-            </Text>
           </VStack>
 
           <Section id="how-it-works" variant="transparent" padding={0}>
@@ -340,7 +293,7 @@ export default function Home() {
                   </MetadataListItem>
                   <MetadataListItem label="Test accuracy">92.6% on articles held out from training</MetadataListItem>
                   <MetadataListItem label="Where it runs">On this server, nothing goes to third party services</MetadataListItem>
-                  <MetadataListItem label="Your data">Links and text are checked on the fly and not saved</MetadataListItem>
+                  <MetadataListItem label="Your data">Links are checked on the fly and not saved</MetadataListItem>
                 </MetadataList>
               </Card>
             </VStack>

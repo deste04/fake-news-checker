@@ -9,7 +9,8 @@ export function ShareButton() {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = location.origin;
+    // The current address: on a result it carries ?url=, so the check itself is shared.
+    const url = location.href;
     if (navigator.share) {
       await navigator.share({ title: "Veritas", text: "Does this article read like fake news?", url }).catch(() => {});
       return;
