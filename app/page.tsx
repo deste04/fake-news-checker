@@ -118,6 +118,7 @@ export default function Home() {
       setUrl("");
     });
     history.replaceState(null, "", location.pathname);
+    window.scrollTo({ top: 0 });
   }
 
   // Opening /?url=<link> checks that link right away. Read on the client so the page stays prerendered.
