@@ -34,7 +34,7 @@ type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: n
 /** "Headline | Site" or "Headline - Site" → "Headline". ponytail: drops anything after the first " - ", fine for most headlines. */
 const headline = (title: string) => title.split(/\s[|–—-]\s/)[0].trim();
 
-// Checked on 2026-12-14: style scores Obama 1% fake, Pope 99%. Both sites allow text and data mining (Snopes reserves it).
+// Checked on 2026-12-14: style scores Obama 3% fake, Pope 60% (a debunk, so it only leans fake). Both sites allow text and data mining (Snopes reserves it).
 // Swap them if the pages go away or the sites start reserving it.
 const EXAMPLES = [
   { label: "Obama succeeds Bush", url: "https://en.wikinews.org/wiki/Obama_succeeds_Bush_as_44th_president_of_the_United_States" },
@@ -43,8 +43,8 @@ const EXAMPLES = [
 const countupPlugins = [countup()];
 
 const STEPS = [
-  ["Read the article", "Veritas downloads the page and keeps the text of its paragraphs."],
-  ["Split it into words", "Lowercase words and numbers, first 300 only. Words outside the 20,000 it knows count as unknown."],
+  ["Read the article", "Veritas downloads the page and keeps the article body, without menus, banners or sidebars."],
+  ["Split it into words", "Lowercase words and numbers, plus exclamation and question marks, quote marks and a marker for words in CAPITALS. First 300 only. Words outside the 20,000 it knows count as unknown."],
   ["Score the style", "A small neural network turns those words into one number: how much the text resembles the fake articles it was trained on."],
   ["Give a verdict", "Above 50% the text reads like fake news, below it reads like real reporting. Confidence is how far the score sits from 50%."],
 ];
@@ -528,7 +528,7 @@ export default function Home() {
                     </Link>
                     , 5,588 Italian health articles from 30 outlets rated by fact checkers
                   </MetadataListItem>
-                  <MetadataListItem label="Test accuracy">English 92.6% on articles held out from training. Italian 70.5% on outlets held out from training</MetadataListItem>
+                  <MetadataListItem label="Test accuracy">English 94.2% on articles held out from training, from outlets it saw. Italian 57.9% on outlets it never saw, close to chance</MetadataListItem>
                   <MetadataListItem label="Where it runs">The score is computed on this server. Nothing is sent to third parties</MetadataListItem>
                   <MetadataListItem label="Your data">Links are checked on the fly and not saved</MetadataListItem>
                 </MetadataList>

@@ -28,22 +28,29 @@ MAX_LEN = 300
 OUT = Path(__file__).parent / "out"
 # Per language: tokenizer (saved in vocab.json, lib/model.ts reads it from there) and source tells to strip.
 # Italian splits on the apostrophe ("dell'italia" -> "dell", "italia") and keeps accented letters.
+# Both keep ! ? and quote marks as tokens of their own: lowercasing and dropping punctuation threw that style away.
 LANGS = {
     "en": {
-        "token": r"[a-z0-9']+",
+        "token": r"[a-z0-9']+|[!?\"“”«»]",
         # Style shortcuts inherited from ISOT: "WASHINGTON (Reuters) - " on real news, "Featured image via ..." on fake news.
         "leak": r"^.{0,120}?\(Reuters\)\s*-?\s*|\s*Featured image.*$",
     },
     "it": {
-        "token": r"[a-z0-9àèéìíòóùú]+",
+        "token": r"[a-z0-9àèéìíòóùú]+|[!?\"“”«»]",
         # Agency datelines that only real news carry: "ROMA, 3 MAG (ANSA) - ", "(AGI) -", "(Adnkronos) - ", "(LaPresse)".
         "leak": r"^.{0,120}?\((?:ANSA|AGI|Adnkronos|LaPresse|Askanews|Italpress|Dire)\)\s*[-–—]?\s*",
     },
 }
 
 
+# A word in capitals (4+ letters, so not FBI or USA) gets a CAPS_MARK token before it, as lowercasing loses the shouting.
+# Written so Python and JavaScript read it the same way; saved in vocab.json for lib/model.ts.
+CAPS = r"(?<![A-Za-zÀ-ÿ])(?=[A-ZÀ-Þ]{4,}(?![A-Za-zÀ-ÿ]))"
+CAPS_MARK = "xxcaps "
+
+
 def tokenize(text: str, lang: str = "en") -> list[str]:
-    return re.findall(LANGS[lang]["token"], text.lower())
+    return re.findall(LANGS[lang]["token"], re.sub(CAPS, CAPS_MARK, text).lower())
 
 
 def encode(tokens, index):
@@ -106,12 +113,14 @@ def main(lang: str = "en", csv: str | None = None):
     out = OUT if lang == "en" else OUT.with_name(f"out-{lang}")
     out.mkdir(exist_ok=True)
     model.save(out / "model.h5")
-    (out / "vocab.json").write_text(json.dumps({"maxLen": MAX_LEN, "tokenRe": LANGS[lang]["token"], "words": vocab}, ensure_ascii=False))
+    (out / "vocab.json").write_text(json.dumps({"maxLen": MAX_LEN, "tokenRe": LANGS[lang]["token"], "capsRe": CAPS, "capsMark": CAPS_MARK, "words": vocab}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
-    assert tokenize("Hello, World! It's 2017") == ["hello", "world", "it's", "2017"]
-    assert tokenize("Dell'Italia, più città", "it") == ["dell", "italia", "più", "città"]
+    assert tokenize("Hello, World! It's 2017") == ["hello", "world", "!", "it's", "2017"]
+    assert tokenize("Dell'Italia, più città?", "it") == ["dell", "italia", "più", "città", "?"]
+    assert tokenize("BREAKING: the FBI says “SHOCK”") == ["xxcaps", "breaking", "the", "fbi", "says", "“", "xxcaps", "shock", "”"]
+    assert tokenize("PERCHÉ NESSUNO ne parla", "it") == ["xxcaps", "perché", "xxcaps", "nessuno", "ne", "parla"]
     assert encode(["a", "zzz"], {"a": 2}) [:3] == [2, 1, 0]
     assert clean("WASHINGTON (Reuters) - The Senate voted.") == "The Senate voted."
     assert clean("He lied. Featured image via Getty") == "He lied."

@@ -23,7 +23,7 @@ export function detectLang(text: string): Lang {
   return it > en ? "it" : "en";
 }
 
-type Loaded = { model: tf.LayersModel; index: Map<string, number>; maxLen: number; tokenRe: RegExp };
+type Loaded = { model: tf.LayersModel; index: Map<string, number>; maxLen: number; tokenRe: RegExp; caps?: [RegExp, string] };
 // Kept on globalThis: a dev hot reload re-runs this module, and tfjs refuses to register the same layers twice.
 const cache = globalThis as { veritasModels?: Partial<Record<Lang, Promise<Loaded>>> };
 
@@ -39,7 +39,9 @@ async function load(lang: Lang): Promise<Loaded> {
 
   const vocab = JSON.parse(await readFile(path.join(DIR, "vocab.json"), "utf8"));
   const index = new Map<string, number>(vocab.words.map((w: string, i: number) => [w, i + 2]));
-  return { model, index, maxLen: vocab.maxLen, tokenRe: new RegExp(vocab.tokenRe ?? DEFAULT_TOKEN_RE, "g") };
+  // capsRe marks words in capitals before lowercasing, as train.py did; older vocab files don't have it.
+  const caps: [RegExp, string] | undefined = vocab.capsRe ? [new RegExp(vocab.capsRe, "g"), vocab.capsMark] : undefined;
+  return { model, index, maxLen: vocab.maxLen, tokenRe: new RegExp(vocab.tokenRe ?? DEFAULT_TOKEN_RE, "g"), caps };
 }
 
 /** Probability (0..1) that the text is fake news, and the language model that scored it. */
@@ -47,8 +49,9 @@ export async function predictFake(text: string): Promise<{ fake: number; lang: L
   const detected = detectLang(text);
   // Until an Italian model is trained, Italian text falls back to the English one.
   const lang = existsSync(path.join(dir(detected), "model.json")) ? detected : "en";
-  const { model, index, maxLen, tokenRe } = await ((cache.veritasModels ??= {})[lang] ??= load(lang));
-  const ids = (text.toLowerCase().match(tokenRe) ?? []).slice(0, maxLen).map((t) => index.get(t) ?? 1);
+  const { model, index, maxLen, tokenRe, caps } = await ((cache.veritasModels ??= {})[lang] ??= load(lang));
+  const marked = caps ? text.replace(caps[0], caps[1]) : text;
+  const ids = (marked.toLowerCase().match(tokenRe) ?? []).slice(0, maxLen).map((t) => index.get(t) ?? 1);
   while (ids.length < maxLen) ids.push(0);
   const input = tf.tensor2d([ids], [1, maxLen], "int32");
   const out = model.predict(input) as tf.Tensor;

@@ -1,3 +1,5 @@
+import { Readability } from "@mozilla/readability";
+import { parseHTML } from "linkedom";
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 
@@ -74,6 +76,13 @@ async function tdmReserved(url: URL) {
   }
 }
 
+// The text of every <p>, tags dropped.
+const paragraphs = (html: string) =>
+  [...html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)]
+    .map((m) => m[1].replace(/<[^>]+>/g, " "))
+    .join(" ")
+    .trim();
+
 /** Downloads the page and returns its title and the text of its paragraphs. Pages that reserve text and data mining are refused. */
 export async function fetchArticle(raw: string): Promise<{ title: string; text: string }> {
   let url = new URL(raw);
@@ -94,10 +103,10 @@ export async function fetchArticle(raw: string): Promise<{ title: string; text: 
     const title =
       html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i)?.[1] ??
       html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
-    // ponytail: regex extraction on <p>, switch to @mozilla/readability if results are poor
-    const text = [...html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)]
-      .map((m) => m[1].replace(/<[^>]+>/g, " "))
-      .join(" ");
+    // Readability (Firefox's reader view) keeps the article body and drops banners, menus and sidebars;
+    // pages it can't make sense of fall back to every <p> on the page.
+    const body = new Readability(parseHTML(html).document).parse()?.content ?? html;
+    const text = paragraphs(body) || paragraphs(html);
     const result = { title: decode(title).replace(/\s+/g, " ").trim(), text: decode(text).replace(/\s+/g, " ").trim() };
     // Bot filters (Cloudflare, Gcore, ...) answer with a short challenge page instead of the article: don't score it.
     if (result.text.length < 1500 && BOT_WALL.test(`${result.title} ${result.text}`))
