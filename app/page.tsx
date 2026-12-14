@@ -417,14 +417,33 @@ export default function Home() {
             </VStack>
           </Section>
 
-          <VStack gap={4}>
-            <Divider />
-            <Text type="supporting" color="secondary">
-              Veritas gives a statistical estimate and can be wrong. Dataset: Verma et al., WELFake, IEEE Transactions on Computational Social Systems, 2021.{" "}
-              <Link href="/privacy">Privacy policy</Link>. Created by{" "}
-              <Link href="https://github.com/deste04" isExternalLink>deste04</Link>
-            </Text>
-          </VStack>
+          <footer>
+            <VStack gap={4}>
+              <Divider />
+              <HStack gap={4} hAlign="between" vAlign="start" wrap="wrap">
+                <VStack gap={1} style={{ maxWidth: 420 }}>
+                  <Text weight="semibold">Veritas</Text>
+                  <Text type="supporting" color="secondary" textWrap="pretty">
+                    A statistical estimate of writing style. It can be wrong and is not a fact check.
+                  </Text>
+                </VStack>
+                <HStack gap={4} vAlign="center" wrap="wrap">
+                  <Link href="/#how-it-works">How it works</Link>
+                  <Link href="/#limits">Limits</Link>
+                  <Link href="/privacy">Privacy</Link>
+                  <Link href="https://github.com/deste04/fake-news-checker" isExternalLink>Source code</Link>
+                </HStack>
+              </HStack>
+              <HStack gap={2} hAlign="between" wrap="wrap">
+                <Text type="supporting" color="secondary">
+                  Dataset: Verma et al., WELFake, IEEE Transactions on Computational Social Systems, 2021
+                </Text>
+                <Text type="supporting" color="secondary">
+                  Created by <Link href="https://github.com/deste04" isExternalLink>deste04</Link>
+                </Text>
+              </HStack>
+            </VStack>
+          </footer>
           </VStack>
           </ViewTransition>
         </VStack>
