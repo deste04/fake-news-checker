@@ -183,7 +183,9 @@ export default function Home() {
                             {busy ? <Scan size={32} /> : fake ? <ShieldAlert size={32} strokeWidth={2.25} /> : <ShieldCheck size={32} strokeWidth={2.25} />}
                           </span>
                           <ViewTransition key={status} enter="status-in" exit="status-out">
-                            <Text as="h2" type="display-3" weight="semibold">{status}</Text>
+                            <span style={{ color: busy ? undefined : `var(--color-text-${fake ? "red" : "green"})` }}>
+                              <Text as="h2" type="display-3" weight="semibold" color={busy ? undefined : "inherit"}>{status}</Text>
+                            </span>
                           </ViewTransition>
                         </HStack>
                         <Text color="secondary" textWrap="pretty" maxLines={2}>
@@ -411,7 +413,8 @@ export default function Home() {
             <Divider />
             <Text type="supporting" color="secondary">
               Veritas gives a statistical estimate and can be wrong. Dataset: Verma et al., WELFake, IEEE Transactions on Computational Social Systems, 2021.{" "}
-              <Link href="/privacy">Privacy policy</Link>
+              <Link href="/privacy">Privacy policy</Link>. Created by{" "}
+              <Link href="https://github.com/deste04" isExternalLink>deste04</Link>
             </Text>
           </VStack>
           </VStack>
