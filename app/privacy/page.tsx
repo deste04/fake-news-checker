@@ -39,7 +39,7 @@ const SECTIONS: [string, React.ReactNode][] = [
   ],
   [
     "Your rights",
-    <>You can ask to access, correct or delete your data, to restrict or object to its processing, and to receive it in a portable format (GDPR arts. 15 to 21). Write to {EMAIL}. You can also complain to the Italian data protection authority, the Garante per la protezione dei dati personali (garanteprivacy.it), or to the authority where you live.</>,
+    <>You can ask to access, correct or delete your data, to restrict or object to its processing, and to receive it in a portable format (GDPR arts. 15 to 21). Write to {EMAIL}.</>,
   ],
 ];
 
