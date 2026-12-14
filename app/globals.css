@@ -22,8 +22,8 @@
   .world-map { display: none; }
 }
 
-/* Touch devices have no Enter key to press. */
-@media (pointer: coarse) {
+/* Touch devices and phones have no Enter key to press. Some phones don't report a coarse pointer, so width and hover count too. */
+@media (pointer: coarse), (hover: none), (max-width: 640px) {
   .kbd-hint { display: none; }
 }
 
