@@ -68,5 +68,5 @@ npm run dev
 
 ## To do
 
-- Privacy policy (`/privacy`): fill in the [BRACKETS] placeholders and have it reviewed by a lawyer
+- Privacy policy (`/privacy`): have it reviewed by a lawyer
 - Rate limit on the API route before going live
