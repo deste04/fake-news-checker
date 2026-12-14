@@ -35,7 +35,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             className="site-nav"
             style={{ backdropFilter: "var(--nav-blur, none)", WebkitBackdropFilter: "var(--nav-blur, none)" }}
             label="Main"
-            heading={<TopNavHeading heading="Veritas" headingHref="/" />}
+            // Plain <a>: a full load of "/" drops any result, so the logo always starts a fresh check.
+            heading={<TopNavHeading heading="Veritas" headingHref="/" as="a" />}
             startContent={
               <>
                 <TopNavItem label="How it works" href="/#how-it-works" className="nav-anchor" />

@@ -233,12 +233,12 @@ export default function Home() {
                             {busy ? <Scan size={32} /> : fake ? <ShieldAlert size={32} strokeWidth={2.25} /> : <ShieldCheck size={32} strokeWidth={2.25} />}
                           </span>
                           <ViewTransition key={status} enter="status-in" exit="status-out">
-                            <span style={{ color: busy ? undefined : `var(--color-text-${fake ? "red" : "green"})`, opacity: busy ? undefined : 0.8 }}>
+                            <span style={{ color: busy ? undefined : `var(--color-text-${fake ? "red" : "green"})` }}>
                               <Text as="h2" type="display-3" weight="semibold" display="block" style={{ lineHeight: 1.15 }} color={busy ? undefined : "inherit"}>{status}</Text>
                             </span>
                           </ViewTransition>
                         </HStack>
-                        <Text color="secondary" textWrap="pretty" maxLines={2}>
+                        <Text color={!busy && result?.title ? "primary" : "secondary"} textWrap="pretty" maxLines={2}>
                           {busy
                             ? "Usually takes a few seconds"
                             : result?.title
