@@ -142,6 +142,7 @@ export default function Home() {
       <Center axis="horizontal" padding={6}>
         <VStack gap={10} width="100%" maxWidth={720}>
           <VStack gap={4}>
+            {!busy && !result && (
             <VStack gap={2} className="rise" style={{ "--i": 0 } as CSSProperties}>
               <Text as="h1" type="display-2" textWrap="balance">
                 Does this article read like fake news?
@@ -150,6 +151,7 @@ export default function Home() {
                 Paste a news link. Veritas scores its writing style against 72,000 labelled news articles.
               </Text>
             </VStack>
+            )}
 
             {/* The result takes the input card's place; "Check another article" brings the input back.
                 State changes run in startTransition, so ViewTransition crossfades the swap and grows the card instead of jumping. */}
@@ -271,7 +273,7 @@ export default function Home() {
                 </VStack>
               </Card>
             ) : (
-              <>
+              <VStack gap={4}>
                   <VStack gap={3}>
                     {/* Field gives the joined bar the attached warning box (InputGroup only does detached). */}
                     <Field
@@ -334,7 +336,7 @@ export default function Home() {
                   description="Some sites block downloads. Try another article."
                 />
               )}
-              </>
+              </VStack>
             )}
             </ViewTransition>
             </div>
