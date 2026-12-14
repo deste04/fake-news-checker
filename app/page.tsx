@@ -24,20 +24,21 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { VStack } from "@astryxdesign/core/VStack";
-import { FileText, Info, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium } from "lucide-react";
+import { FileText, Flag, Info, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium } from "lucide-react";
 import { Scan } from "loading-dev";
 import { TextMorph } from "torph/react";
 import { countup } from "torph/plugins/countup";
 
-type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; title: string; excerpt: string; thumbnail: string };
+type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; title: string };
 
 /** "Headline | Site" or "Headline - Site" → "Headline". ponytail: drops anything after the first " - ", fine for most headlines. */
 const headline = (title: string) => title.split(/\s[|–—-]\s/)[0].trim();
 
-// Checked on 2026-12-14: style scores Biden 2% fake, Pope 99%. Swap them if the pages go away.
+// Checked on 2026-12-14: style scores Obama 1% fake, Pope 99%. Both sites allow text and data mining (Snopes reserves it).
+// Swap them if the pages go away or the sites start reserving it.
 const EXAMPLES = [
-  { label: "Biden renamed 650 places", url: "https://www.snopes.com/fact-check/biden-rename-geographic-features/" },
-  { label: "Pope endorses Trump", url: "https://www.snopes.com/fact-check/pope-francis-donald-trump-endorsement/" },
+  { label: "Obama succeeds Bush", url: "https://en.wikinews.org/wiki/Obama_succeeds_Bush_as_44th_president_of_the_United_States" },
+  { label: "Pope endorses Trump", url: "https://www.factcheck.org/2016/10/did-the-pope-endorse-trump/" },
 ];
 const countupPlugins = [countup()];
 
@@ -51,7 +52,7 @@ const LIMITS = [
   ["Style, not facts", "The score never checks whether a claim is true. A sober, well written fake story can pass as real, and a clumsy true one can look fake."],
   ["English and Italian only", "English articles are scored against US politics from 2015 to 2018, Italian ones against health news. Other languages and topics get unreliable scores."],
   ["Links can include page clutter", "On some sites menus and captions end up in the text and skew the score."],
-  ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded: paste their text instead."],
+  ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded, and sites that reserve their articles from automated analysis are not read: paste their text instead."],
 ];
 
 // Signal bars show how far the score sits from the 50% line.
@@ -65,7 +66,7 @@ function signal(confidence: number) {
 function verdictText(fake: boolean, score: number) {
   const lean = fake ? score : 100 - score;
   if (lean >= 90) return fake ? "Reads like fake news" : "Reads like real reporting";
-  if (lean >= 70) return fake ? "Likely fake" : "Likely real";
+  if (lean >= 70) return fake ? "Mostly reads fake" : "Mostly reads real";
   return fake ? "Leans fake" : "Leans real";
 }
 
@@ -335,12 +336,9 @@ export default function Home() {
 
                   {result && strength && !busy && (
                     <>
-                      {/* The article itself, like a link preview: site, headline, opening lines. Only for downloaded pages, which have a title. */}
+                      {/* The article as a link: site and headline only, no image or text from the page (publishers' rights). Only for downloaded pages, which have a title. */}
                       {result.title && (
                         <a href={result.url} target="_blank" rel="noreferrer" className="article-preview">
-                          {/* Page's own og:image, inlined by the server; left out when the site has none. */}
-                          {/* eslint-disable-next-line @next/next/no-img-element -- a data URI, nothing for next/image to optimise */}
-                          {result.thumbnail && <img src={result.thumbnail} alt="" className="article-preview-thumb" />}
                           <VStack gap={2} style={{ minWidth: 0, flex: 1 }}>
                             {/* The external-link glyph replaces the old "Open on" button: it says where a click goes. */}
                             <HStack gap={2} vAlign="center" hAlign="between">
@@ -350,7 +348,6 @@ export default function Home() {
                             <span className="article-preview-title">
                               <Text weight="semibold" textWrap="pretty" maxLines={2}>{headline(result.title)}</Text>
                             </span>
-                            <Text type="supporting" color="secondary" textWrap="pretty" maxLines={2}>{result.excerpt}</Text>
                           </VStack>
                         </a>
                       )}
@@ -377,6 +374,18 @@ export default function Home() {
                           <Button label="Check another article" variant="secondary" icon={<RotateCcw size={16} />} onClick={reset} />
                           <span className="kbd-hint"><Kbd keys="r" /></span>
                         </HStack>
+                        {/* Authors and outlets can contest a score in public: a prefilled GitHub issue. */}
+                        <Button
+                          label="Contest this result"
+                          variant="ghost"
+                          icon={<Flag size={16} />}
+                          href={`https://github.com/deste04/fake-news-checker/issues/new?${new URLSearchParams({
+                            title: `Contested result: ${result.url || "pasted text"}`,
+                            body: `Link: ${result.url || "(pasted text)"}\nScore: ${score}% fake\n\nWhy the result is wrong:\n`,
+                          })}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        />
                       </HStack>
                     </>
                   )}

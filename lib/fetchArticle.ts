@@ -34,18 +34,63 @@ export const decode = (s: string) =>
 const BOT_WALL =
   /enable (cookies|javascript)|security service to protect|checking your browser|verify (you are|that you are) (a )?human|just a moment|attention required|access denied|are you a robot|captcha/i;
 
-/** Downloads the page and returns its title and the text of its paragraphs. */
-export async function fetchArticle(raw: string): Promise<{ title: string; text: string; image: string }> {
+// Crawlers whose block in robots.txt reserves text and data mining (EU Directive 2019/790, art. 4), the signal ml/build_it.py checks by hand.
+const TDM_AGENTS = /^(\*|veritas|gptbot|ccbot|google-extended|claudebot|anthropic-ai|applebot-extended|perplexitybot|bytespider|meta-externalagent|cohere-ai|ai2bot)$/i;
+const TDM_ERROR = "This site reserves its articles from automated analysis, so Veritas did not read it";
+
+/**
+ * True when the site's robots.txt disallows this path to a TDM_AGENTS crawler. Unreachable robots.txt counts as no reservation.
+ * ponytail: Allow lines don't override Disallow, which only errs on the side of not reading; no /.well-known/tdmrep.json, add it if Italian outlets adopt TDMRep.
+ */
+export function robotsReserves(robots: string, path: string) {
+  let agents: string[] = [];
+  let inRules = false;
+  for (const line of robots.split(/\r?\n/)) {
+    const [key, ...rest] = line.replace(/#.*/, "").split(":");
+    const field = key.trim().toLowerCase();
+    const value = rest.join(":").trim();
+    if (field === "user-agent") {
+      if (inRules) {
+        agents = [];
+        inRules = false;
+      }
+      agents.push(value);
+    } else if (field === "allow" || field === "disallow") {
+      inRules = true;
+      if (field !== "disallow" || !value || !agents.some((a) => TDM_AGENTS.test(a))) continue;
+      // Robots patterns: * is any text, a trailing $ ends the path; the rest is literal.
+      if (new RegExp("^" + value.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")).test(path)) return true;
+    }
+  }
+  return false;
+}
+
+async function tdmReserved(url: URL) {
+  try {
+    const res = await fetch(new URL("/robots.txt", url), { redirect: "manual", signal: AbortSignal.timeout(4000), headers: { "user-agent": "Mozilla/5.0 Veritas" } });
+    return res.ok && robotsReserves((await res.text()).slice(0, 500_000), url.pathname + url.search);
+  } catch {
+    return false;
+  }
+}
+
+/** Downloads the page and returns its title and the text of its paragraphs. Pages that reserve text and data mining are refused. */
+export async function fetchArticle(raw: string): Promise<{ title: string; text: string }> {
   let url = new URL(raw);
   for (let hop = 0; hop < 4; hop++) {
     await assertPublic(url);
+    if (await tdmReserved(url)) throw new Error(TDM_ERROR);
     const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(8000), headers: { "user-agent": "Mozilla/5.0 Veritas" } });
     const next = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && next) { url = new URL(next, url); continue; }
     if (!res.ok) throw new Error(`Page not reachable (${res.status})`);
+    // TDMRep reservation, as an HTTP header or a meta tag: the page is dropped unread.
+    if (res.headers.get("tdm-reservation")?.trim() === "1") throw new Error(TDM_ERROR);
     // Scripts and styles can hold "<p>" inside strings, which would pull code into the text.
     const page = (await res.text()).slice(0, 2_000_000);
     const html = page.replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, "");
+    const tdmMeta = html.match(/<meta[^>]+name=["']tdm-reservation["'][^>]*>/i)?.[0].match(/content=["']\s*1\s*["']/i);
+    if (tdmMeta) throw new Error(TDM_ERROR);
     const title =
       html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i)?.[1] ??
       html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
@@ -53,10 +98,7 @@ export async function fetchArticle(raw: string): Promise<{ title: string; text: 
     const text = [...html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)]
       .map((m) => m[1].replace(/<[^>]+>/g, " "))
       .join(" ");
-    // og:image, with its attributes in either order; resolved against the page so relative paths work.
-    const ogImage = html.match(/<meta[^>]+(?:property|name)=["']og:image["'][^>]*>/i)?.[0].match(/content=["']([^"']+)["']/i)?.[1];
-    const image = ogImage ? URL.parse(decode(ogImage), url)?.href ?? "" : "";
-    const result = { title: decode(title).replace(/\s+/g, " ").trim(), text: decode(text).replace(/\s+/g, " ").trim(), image };
+    const result = { title: decode(title).replace(/\s+/g, " ").trim(), text: decode(text).replace(/\s+/g, " ").trim() };
     // Bot filters (Cloudflare, Gcore, ...) answer with a short challenge page instead of the article: don't score it.
     if (result.text.length < 1500 && BOT_WALL.test(`${result.title} ${result.text}`))
       throw new Error("This site blocks automated downloads, so the article could not be read");
@@ -66,22 +108,4 @@ export async function fetchArticle(raw: string): Promise<{ title: string; text: 
     return result;
   }
   throw new Error("Too many redirects");
-}
-
-/**
- * The article's preview image as a data URI, so the reader's browser never contacts the news site.
- * "" when missing, too big (300 KB), not an image or slow. ponytail: no redirects followed, most og:image links are direct.
- */
-export async function fetchImage(src: string): Promise<string> {
-  try {
-    const url = new URL(src);
-    await assertPublic(url);
-    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(4000), headers: { "user-agent": "Mozilla/5.0 Veritas" } });
-    const type = res.headers.get("content-type") ?? "";
-    if (!res.ok || !/^image\/(jpeg|png|webp|gif|avif)/.test(type)) return "";
-    const bytes = Buffer.from(await res.arrayBuffer());
-    return bytes.length > 300_000 ? "" : `data:${type.split(";")[0]};base64,${bytes.toString("base64")}`;
-  } catch {
-    return "";
-  }
 }

@@ -15,7 +15,7 @@ Open http://localhost:3000.
 
 ## How it works
 
-1. `lib/fetchArticle.ts` downloads the link and keeps the paragraph text (private IPs are blocked).
+1. `lib/fetchArticle.ts` downloads the link and keeps the paragraph text (private IPs are blocked). Sites that reserve text and data mining (EU Directive 2019/790, art. 4) are not read: an AI crawler blocked in robots.txt, or a `tdm-reservation` header or meta tag. The reader pastes the text instead. Self-check: `npx tsx lib/fetchArticle.check.ts`.
 2. `lib/model.ts` detects English or Italian, lowercases the text, keeps the first 300 words and runs the TensorFlow.js model in `public/model/` or `public/model-it/`.
 3. `POST /api/verify` returns the verdict, and `app/page.tsx` shows it. Every check has its own address, `/?url=<link>`, which runs the check when opened.
 
@@ -28,7 +28,7 @@ curl -X POST localhost:3000/api/verify \
 ```
 
 ```json
-{ "verdict": "fake", "fakeProbability": 0.97, "confidence": 0.97, "words": 412, "lang": "en", "excerpt": "...", "title": "...", "thumbnail": "data:image/jpeg;base64,..." }
+{ "verdict": "fake", "fakeProbability": 0.97, "confidence": 0.97, "words": 412, "lang": "en", "title": "..." }
 ```
 
 Errors: `400` no input, `422` link unreadable or text under 30 words.
