@@ -7,6 +7,7 @@ import { ShareButton } from "./ShareButton";
 import { Theme } from "@astryxdesign/core/theme";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
+import { ChartRadar } from "lucide-react";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -35,7 +36,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             className="site-nav"
             style={{ backdropFilter: "var(--nav-blur, none)", WebkitBackdropFilter: "var(--nav-blur, none)" }}
             label="Main"
-            heading={<TopNavHeading heading="Veritas" headingHref="/" />}
+            heading={
+              <TopNavHeading
+                heading="Veritas"
+                headingHref="/"
+                logo={<ChartRadar size={22} aria-hidden />}
+              />
+            }
             startContent={
               <>
                 <TopNavItem label="How it works" href="/#how-it-works" className="nav-anchor" />

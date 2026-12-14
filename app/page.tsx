@@ -175,7 +175,8 @@ export default function Home() {
     const navigation = (window as unknown as { navigation?: EventTarget }).navigation;
     function onNavigate(e: Event) {
       const to = new URL((e as Event & { destination: { url: string } }).destination.url);
-      if (to.pathname === "/" && !to.search && !to.hash) clear();
+      // Next fires this from inside useInsertionEffect, where state updates aren't allowed: clear once it returns.
+      if (to.pathname === "/" && !to.search && !to.hash) queueMicrotask(clear);
     }
     fromUrl();
     addEventListener("popstate", fromUrl);
@@ -214,7 +215,7 @@ export default function Home() {
     <>
 
       <Center axis="horizontal" padding={6}>
-        <VStack gap={10} width="100%" maxWidth={720} className="page-column">
+        <VStack gap={10} width="100%" maxWidth={1040}>
           <VStack gap={4}>
             {!busy && !result && (
             <VStack gap={2} className="rise" style={{ "--i": 0 } as CSSProperties}>

@@ -11,7 +11,7 @@
   opacity: 0.35;
   pointer-events: none;
   z-index: -1;
-  mask-image: radial-gradient(ellipse 80% 80% at 100% 0%, #000 35%, transparent 80%);
+  mask-image: radial-gradient(ellipse 100% 100% at 100% 0%, #000 45%, transparent 90%);
 }
 .world-map svg {
   display: block;
@@ -184,9 +184,4 @@ html[data-scrolled] .site-nav {
   .result-actions button {
     flex: 1 1 100%;
   }
-}
-
-/* Big desktop screens: the home and privacy columns widen so the page doesn't look lost in the middle. */
-@media (min-width: 1920px) {
-  .page-column { max-width: 1040px !important; }
 }
