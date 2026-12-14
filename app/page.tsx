@@ -233,7 +233,7 @@ export default function Home() {
                             {busy ? <Scan size={32} /> : fake ? <ShieldAlert size={32} strokeWidth={2.25} /> : <ShieldCheck size={32} strokeWidth={2.25} />}
                           </span>
                           <ViewTransition key={status} enter="status-in" exit="status-out">
-                            <span style={{ color: busy ? undefined : `var(--color-text-${fake ? "red" : "green"})` }}>
+                            <span style={{ color: busy ? undefined : `var(--color-text-${fake ? "red" : "green"})`, opacity: busy ? undefined : 0.8 }}>
                               <Text as="h2" type="display-3" weight="semibold" display="block" style={{ lineHeight: 1.15 }} color={busy ? undefined : "inherit"}>{status}</Text>
                             </span>
                           </ViewTransition>
@@ -256,7 +256,7 @@ export default function Home() {
                         </Text>
                       </span>
                       <HStack gap={1} vAlign="center">
-                        <Text type="supporting" color="secondary">Fake score</Text>
+                        <Text hasCapsize type="supporting" color="secondary">Fake score</Text>
                         <InfoTip text="How closely the writing resembles the fake articles in the training set. Above 50% reads fake, below reads real. It measures style, not truth." />
                       </HStack>
                     </VStack>
@@ -289,7 +289,7 @@ export default function Home() {
                           <VStack key={label} gap={1}>
                             <HStack gap={1} vAlign="center">
                               {icon}
-                              <Text type="supporting" color="secondary">{label}</Text>
+                              <Text hasCapsize type="supporting" color="secondary">{label}</Text>
                               <InfoTip text={info} />
                             </HStack>
                             <Text weight="medium" maxLines={1}>{value}</Text>
@@ -302,7 +302,7 @@ export default function Home() {
                           <VStack gap={2}>
                             <HStack gap={1} vAlign="center">
                               <BadgeCheck size={14} />
-                              <Text type="supporting" color="secondary">Published fact checks on this headline</Text>
+                              <Text hasCapsize type="supporting" color="secondary">Published fact checks on this headline</Text>
                               <InfoTip text="Verdicts on this story already published by independent fact checkers." />
                             </HStack>
                             {result.factChecks.length ? (
@@ -313,9 +313,9 @@ export default function Home() {
                                     label={fc.claim}
                                     description={
                                       <HStack gap={1} vAlign="center" wrap="wrap">
-                                        <Text type="supporting" weight="semibold">{fc.rating}</Text>
+                                        <Text hasCapsize type="supporting" weight="semibold">{fc.rating}</Text>
                                         <ChevronRight size={12} aria-hidden />
-                                        <Text type="supporting" color="secondary">{fc.publisher}</Text>
+                                        <Text hasCapsize type="supporting" color="secondary">{fc.publisher}</Text>
                                       </HStack>
                                     }
                                     endContent={ratingIcon(fc.rating)}
