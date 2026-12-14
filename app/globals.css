@@ -21,3 +21,28 @@
 @media (max-width: 768px) {
   .world-map { display: none; }
 }
+
+/* Same-page anchors drop on narrow phones so Share and GitHub fit on the nav row. */
+@media (max-width: 480px) {
+  .nav-anchor {
+    display: none;
+  }
+}
+
+/* Header stays on screen; it gets a tinted, blurred backdrop only once the page scrolls (see ScrollFlag).
+   The blur goes through --nav-blur, applied inline in layout.tsx: the CSS build drops backdrop-filter here. */
+.site-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  transition: background-color 0.2s, backdrop-filter 0.2s;
+}
+
+html[data-scrolled] {
+  --nav-blur: blur(12px);
+}
+
+html[data-scrolled] .site-nav {
+  /* Canvas = the page's own black, so the header keeps the same colour and only blurs. */
+  background: color-mix(in srgb, Canvas 70%, transparent);
+}

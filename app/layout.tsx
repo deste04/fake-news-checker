@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import DottedMap from "dotted-map";
+import { ScrollFlag } from "./ScrollFlag";
+import { ShareButton } from "./ShareButton";
 import { Theme } from "@astryxdesign/core/theme";
 import { TopNav, TopNavHeading, TopNavItem } from "@astryxdesign/core/TopNav";
 import { themes, defaultThemeSlug } from "@/astryx-themes";
@@ -24,17 +26,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <Theme theme={themes[defaultThemeSlug]}>
           <div className="world-map" aria-hidden dangerouslySetInnerHTML={{ __html: worldMap }} />
+          <ScrollFlag />
           <TopNav
+            className="site-nav"
+            style={{ backdropFilter: "var(--nav-blur, none)", WebkitBackdropFilter: "var(--nav-blur, none)" }}
             label="Main"
             heading={<TopNavHeading heading="Veritas" headingHref="/" />}
             startContent={
               <>
-                <TopNavItem label="How it works" href="/#how-it-works" />
-                <TopNavItem label="Limits" href="/#limits" />
+                <TopNavItem label="How it works" href="/#how-it-works" className="nav-anchor" />
+                <TopNavItem label="Limits" href="/#limits" className="nav-anchor" />
                 <TopNavItem label="Privacy" href="/privacy" />
               </>
             }
             endContent={
+              <>
+              <ShareButton />
               <TopNavItem
                 label="Source code on GitHub"
                 href="https://github.com/deste04/fake-news-checker"
@@ -49,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                   </svg>
                 }
               />
+              </>
             }
           />
           {children}
