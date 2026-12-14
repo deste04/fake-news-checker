@@ -20,14 +20,15 @@ import { Section } from "@astryxdesign/core/Section";
 import { StackItem } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { VStack } from "@astryxdesign/core/VStack";
-import { BadgeCheck, ChevronRight, CircleCheck, FileText, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium, TriangleAlert } from "lucide-react";
+import { BadgeCheck, ChevronRight, CircleCheck, FileText, Info, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium, TriangleAlert } from "lucide-react";
 import { Scan } from "loading-dev";
 import { TextMorph } from "torph/react";
 import { countup } from "torph/plugins/countup";
-import type { FactCheck } from "@/lib/factCheck";
+import { headline, type FactCheck } from "@/lib/factCheck";
 
-type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; factChecks: FactCheck[] | null };
+type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; title: string; factChecks: FactCheck[] | null };
 
 // Checked on 2026-12-14: Google Fact Check returns "True" first for the Biden page and "Labeled Satire" for the Pope one.
 // Style scores: Biden 2% fake, Pope 99%. Swap them if the pages go away.
@@ -45,7 +46,7 @@ const STEPS = [
   ["Look for fact checks", "The headline is searched in Google Fact Check Tools, which collects verdicts published by fact checkers such as PolitiFact and Snopes."],
 ];
 const LIMITS = [
-  ["Style, not facts", "The score never checks whether a claim is true. A sober, well written false story can pass as real, and a clumsy true one can look fake. Fact checks only show up when someone already published one."],
+  ["Style, not facts", "The score never checks whether a claim is true. A sober, well written fake story can pass as real, and a clumsy true one can look fake. Fact checks only show up when someone already published one."],
   ["English, 2015 to 2018", "The training articles are English, mostly US politics from those years. Other languages and topics get unreliable scores."],
   ["Links can include page clutter", "On some sites menus and captions end up in the text and skew the score."],
   ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded."],
@@ -65,6 +66,17 @@ function signal(confidence: number) {
   if (confidence >= 0.85) return { label: "Strong", Icon: SignalHigh };
   if (confidence >= 0.65) return { label: "Moderate", Icon: SignalMedium };
   return { label: "Weak, close call", Icon: SignalLow };
+}
+
+// Focusable so keyboard users get the tooltip too; tap opens it on touch.
+function InfoTip({ text }: { text: string }) {
+  return (
+    <Tooltip content={text}>
+      <span tabIndex={0} role="img" aria-label="More info" style={{ display: "flex", cursor: "help", color: "var(--color-text-secondary)" }}>
+        <Info size={13} />
+      </span>
+    </Tooltip>
+  );
 }
 
 export default function Home() {
@@ -174,20 +186,27 @@ export default function Home() {
                             <Text as="h2" type="display-3" weight="semibold">{status}</Text>
                           </ViewTransition>
                         </HStack>
-                        <Text color="secondary" textWrap="pretty">
+                        <Text color="secondary" textWrap="pretty" maxLines={2}>
                           {busy
                             ? "Usually takes a few seconds"
-                            : fake
+                            : result?.title
+                              ? headline(result.title)
+                              : fake
                               ? "The writing style matches the fake news it was trained on. Not a fact check."
                               : "The writing style matches real reporting. Not a fact check."}
                         </Text>
                       </VStack>
                     </StackItem>
-                    <VStack gap={0}>
-                      <Text type="display-1" hasTabularNumbers color={busy ? "secondary" : "primary"}>
-                        <TextMorph plugins={countupPlugins}>{`${score}%`}</TextMorph>
-                      </Text>
-                      <Text type="supporting" color="secondary">fake score</Text>
+                    <VStack gap={0} hAlign="end">
+                      <span style={{ color: busy ? "var(--color-text-secondary)" : `var(--color-text-${fake ? "red" : "green"})` }}>
+                        <Text type="display-1" weight="semibold" hasTabularNumbers color="inherit">
+                          <TextMorph plugins={countupPlugins}>{`${score}%`}</TextMorph>
+                        </Text>
+                      </span>
+                      <HStack gap={1} vAlign="center">
+                        <Text type="supporting" color="secondary">Fake score</Text>
+                        <InfoTip text="How closely the writing resembles the fake articles in the training set. Above 50% reads fake, below reads real. It measures style, not truth." />
+                      </HStack>
                     </VStack>
                   </HStack>
 
@@ -211,14 +230,15 @@ export default function Home() {
                       <Divider />
                       <Grid columns={{ minWidth: 150, max: 3 }} gap={4}>
                         {[
-                          { label: "Signal", value: strength.label, icon: <strength.Icon size={14} /> },
-                          { label: "Words read", value: result.words.toLocaleString("en-US"), icon: <FileText size={14} /> },
-                          { label: "Source", value: new URL(result.url).hostname.replace(/^www\./, ""), icon: <Link2 size={14} /> },
-                        ].map(({ label, value, icon }) => (
+                          { label: "Signal", value: strength.label, icon: <strength.Icon size={14} />, info: "How far the score sits from 50%. Strong means the style clearly leans one way, weak means it is a close call." },
+                          { label: "Words read", value: result.words.toLocaleString("en-US"), icon: <FileText size={14} />, info: "Words found in the article's paragraphs. The model scores the first 300." },
+                          { label: "Source", value: new URL(result.url).hostname.replace(/^www\./, ""), icon: <Link2 size={14} />, info: "The site the article was downloaded from. Its reputation is not part of the score." },
+                        ].map(({ label, value, icon, info }) => (
                           <VStack key={label} gap={1}>
                             <HStack gap={1} vAlign="center">
                               {icon}
                               <Text type="supporting" color="secondary">{label}</Text>
+                              <InfoTip text={info} />
                             </HStack>
                             <Text weight="medium" maxLines={1}>{value}</Text>
                           </VStack>
@@ -231,6 +251,7 @@ export default function Home() {
                             <HStack gap={1} vAlign="center">
                               <BadgeCheck size={14} />
                               <Text type="supporting" color="secondary">Published fact checks on this headline</Text>
+                              <InfoTip text="Verdicts on this story already published by independent fact checkers." />
                             </HStack>
                             {result.factChecks.length ? (
                               <List hasDividers>
