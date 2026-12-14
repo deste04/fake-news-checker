@@ -16,7 +16,7 @@ const description =
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: { default: "Veritas: fake news checker for any article link", template: "%s · Veritas" },
+  title: { default: "Veritas: fake news checker for any article link", template: "%s | Veritas" },
   description,
   applicationName: "Veritas",
   keywords: ["fake news checker", "fake news detector", "fact check article", "misinformation", "news credibility", "machine learning"],
