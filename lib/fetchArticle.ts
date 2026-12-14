@@ -18,8 +18,11 @@ async function assertPublic(url: URL) {
   }
 }
 
-/** Downloads the page and returns the text of its paragraphs. */
-export async function fetchArticle(raw: string): Promise<string> {
+const decode = (s: string) =>
+  s.replace(/&nbsp;/g, " ").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;/g, "'");
+
+/** Downloads the page and returns its title and the text of its paragraphs. */
+export async function fetchArticle(raw: string): Promise<{ title: string; text: string }> {
   let url = new URL(raw);
   for (let hop = 0; hop < 4; hop++) {
     await assertPublic(url);
@@ -27,14 +30,16 @@ export async function fetchArticle(raw: string): Promise<string> {
     const next = res.headers.get("location");
     if (res.status >= 300 && res.status < 400 && next) { url = new URL(next, url); continue; }
     if (!res.ok) throw new Error(`Page not reachable (${res.status})`);
-    const html = (await res.text()).slice(0, 2_000_000);
+    // Scripts and styles can hold "<p>" inside strings, which would pull code into the text.
+    const html = (await res.text()).slice(0, 2_000_000).replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, "");
+    const title =
+      html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i)?.[1] ??
+      html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
     // ponytail: regex extraction on <p>, switch to @mozilla/readability if results are poor
-    return [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)]
+    const text = [...html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)]
       .map((m) => m[1].replace(/<[^>]+>/g, " "))
-      .join(" ")
-      .replace(/&nbsp;/g, " ").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;/g, "'")
-      .replace(/\s+/g, " ")
-      .trim();
+      .join(" ");
+    return { title: decode(title).replace(/\s+/g, " ").trim(), text: decode(text).replace(/\s+/g, " ").trim() };
   }
   throw new Error("Too many redirects");
 }

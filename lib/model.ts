@@ -6,7 +6,8 @@ const DIR = path.join(process.cwd(), "public", "model");
 const TOKEN_RE = /[a-z0-9']+/g; // must stay identical to ml/train.py
 
 type Loaded = { model: tf.LayersModel; index: Map<string, number>; maxLen: number };
-let loading: Promise<Loaded> | undefined;
+// Kept on globalThis: a dev hot reload re-runs this module, and tfjs refuses to register the same layers twice.
+const cache = globalThis as { veritasModel?: Promise<Loaded> };
 
 async function load(): Promise<Loaded> {
   const json = JSON.parse(await readFile(path.join(DIR, "model.json"), "utf8"));
@@ -24,8 +25,7 @@ async function load(): Promise<Loaded> {
 
 /** Probability (0..1) that the text is fake news. */
 export async function predictFake(text: string): Promise<number> {
-  loading ??= load();
-  const { model, index, maxLen } = await loading;
+  const { model, index, maxLen } = await (cache.veritasModel ??= load());
   const ids = (text.toLowerCase().match(TOKEN_RE) ?? []).slice(0, maxLen).map((t) => index.get(t) ?? 1);
   while (ids.length < maxLen) ids.push(0);
   const input = tf.tensor2d([ids], [1, maxLen], "int32");

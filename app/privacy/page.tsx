@@ -31,7 +31,7 @@ const SECTIONS: [string, React.ReactNode][] = [
   ],
   [
     "Who else sees it",
-    "When you submit a link, our server downloads that page, so the site you linked sees a request from our server, not from you. The site is hosted by Vercel Inc., which processes data on our behalf and may handle it in the United States, under the EU-US Data Privacy Framework and standard contractual clauses. No data is sold or shared for advertising.",
+    "When you submit a link, our server downloads that page, so the site you linked sees a request from our server, not from you. To look up published fact checks, the server sends the article's headline (or, for pasted text, its first sentence) to Google LLC through the Google Fact Check Tools API, without your IP address. The site is hosted by Vercel Inc., which processes data on our behalf and may handle it in the United States, under the EU-US Data Privacy Framework and standard contractual clauses. No data is sold or shared for advertising.",
   ],
   [
     "Cookies and tracking",

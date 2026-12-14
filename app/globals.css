@@ -46,3 +46,25 @@ html[data-scrolled] .site-nav {
   /* Canvas = the page's own black, so the header keeps the same colour and only blurs. */
   background: color-mix(in srgb, Canvas 70%, transparent);
 }
+
+/* Result card swaps (see ViewTransition in page.tsx): one easing and duration, so the card's growth,
+   the crossfade and the sections sliding below finish together. */
+::view-transition-group(*) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 220ms;
+  /* Snapshots keep their own height while the group resizes, so text doesn't stretch. */
+  height: 100%;
+  object-fit: none;
+  object-position: top;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

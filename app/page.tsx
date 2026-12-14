@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState, ViewTransition } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
@@ -21,17 +21,19 @@ import { StackItem } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
-import { FileText, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium } from "lucide-react";
+import { BadgeCheck, ChevronRight, CircleCheck, FileText, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium, TriangleAlert } from "lucide-react";
 import { Scan } from "loading-dev";
 import { TextMorph } from "torph/react";
 import { countup } from "torph/plugins/countup";
+import type { FactCheck } from "@/lib/factCheck";
 
-type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string };
+type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; factChecks: FactCheck[] | null };
 
-// Checked on 2026-12-14: NPR scores 3% fake, The Onion 100%. Swap them if the pages go away.
+// Checked on 2026-12-14: Google Fact Check returns "True" first for the Biden page and "Labeled Satire" for the Pope one.
+// Style scores: Biden 2% fake, Pope 99%. Swap them if the pages go away.
 const EXAMPLES = [
-  { label: "NPR news story", url: "https://text.npr.org/nx-s1-6077505" },
-  { label: "The Onion satire", url: "https://theonion.com/aldi-ceo-chased-off-from-whole-foods-dumpsters/" },
+  { label: "Biden renamed 650 places", url: "https://www.snopes.com/fact-check/biden-rename-geographic-features/" },
+  { label: "Pope endorses Trump", url: "https://www.snopes.com/fact-check/pope-francis-donald-trump-endorsement/" },
 ];
 const countupPlugins = [countup()];
 
@@ -40,13 +42,23 @@ const STEPS = [
   ["Split it into words", "Lowercase words and numbers, first 300 only. Words outside the 20,000 it knows count as unknown."],
   ["Score the style", "A small neural network turns those words into one number: how much the text resembles the fake articles it was trained on."],
   ["Give a verdict", "Above 50% the text reads like fake news, below it reads like real reporting. Confidence is how far the score sits from 50%."],
+  ["Look for fact checks", "The headline is searched in Google Fact Check Tools, which collects verdicts published by fact checkers such as PolitiFact and Snopes."],
 ];
 const LIMITS = [
-  ["Style, not facts", "It never checks whether a claim is true. A sober, well written false story can pass as real, and a clumsy true one can look fake."],
+  ["Style, not facts", "The score never checks whether a claim is true. A sober, well written false story can pass as real, and a clumsy true one can look fake. Fact checks only show up when someone already published one."],
   ["English, 2015 to 2018", "The training articles are English, mostly US politics from those years. Other languages and topics get unreliable scores."],
   ["Links can include page clutter", "On some sites menus and captions end up in the text and skew the score."],
   ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded."],
 ];
+
+// Ratings are free text: a yellow triangle for claims that did not hold up, a green check for confirmed ones,
+// nothing for the rest ("Missing context", "Mixture"). ponytail: English keywords only, extend if other languages show up.
+const DEBUNKED = /\b(false|fake|satire|satirical|hoax|fabricated|pants on fire|no evidence|incorrect)\b/i;
+const CONFIRMED = /^(true|mostly true|correct|accurate)\b/i;
+function ratingIcon(rating: string) {
+  if (DEBUNKED.test(rating)) return <TriangleAlert size={18} color="var(--color-text-yellow)" aria-label="Did not hold up" />;
+  if (CONFIRMED.test(rating)) return <CircleCheck size={18} color="var(--color-text-green)" aria-label="Confirmed" />;
+}
 
 // Signal bars show how far the score sits from the 50% line.
 function signal(confidence: number) {
@@ -67,8 +79,10 @@ export default function Home() {
   async function verify(example?: string) {
     if ((!example && !urlOk) || busy) return;
     const link = example ?? url.trim();
-    setBusy(true);
-    setError(undefined);
+    startTransition(() => {
+      setBusy(true);
+      setError(undefined);
+    });
     await run(link);
   }
 
@@ -81,21 +95,27 @@ export default function Home() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setResult({ ...data, url: link });
+      startTransition(() => {
+        setResult({ ...data, url: link });
+        setBusy(false);
+      });
       // Each link check gets its own address, so the result can be shared or reopened.
       history.replaceState(null, "", `?url=${encodeURIComponent(link)}`);
     } catch (e) {
-      setResult(undefined);
-      setError(e instanceof Error ? e.message : "Unexpected error");
-    } finally {
-      setBusy(false);
+      startTransition(() => {
+        setResult(undefined);
+        setError(e instanceof Error ? e.message : "Unexpected error");
+        setBusy(false);
+      });
     }
   }
 
   function reset() {
-    setResult(undefined);
-    setError(undefined);
-    setUrl("");
+    startTransition(() => {
+      setResult(undefined);
+      setError(undefined);
+      setUrl("");
+    });
     history.replaceState(null, "", location.pathname);
   }
 
@@ -103,7 +123,6 @@ export default function Home() {
   useEffect(() => {
     const link = new URLSearchParams(location.search).get("url");
     if (!link) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing from the address bar once, on load
     setUrl(link);
     setBusy(true);
     run(link);
@@ -131,7 +150,9 @@ export default function Home() {
               </Text>
             </VStack>
 
-            {/* The result takes the input card's place; "Check another article" brings the input back. */}
+            {/* The result takes the input card's place; "Check another article" brings the input back.
+                State changes run in startTransition, so ViewTransition crossfades the swap and grows the card instead of jumping. */}
+            <ViewTransition>
             {busy || result ? (
               <Card variant={busy ? "default" : fake ? "red" : "green"} elevation="med" padding={6} aria-live="polite">
                 <VStack gap={6}>
@@ -198,6 +219,40 @@ export default function Home() {
                           </VStack>
                         ))}
                       </Grid>
+                      {result.factChecks && (
+                        <>
+                          <Divider />
+                          <VStack gap={2}>
+                            <HStack gap={1} vAlign="center">
+                              <BadgeCheck size={14} />
+                              <Text type="supporting" color="secondary">Published fact checks on this headline</Text>
+                            </HStack>
+                            {result.factChecks.length ? (
+                              <List hasDividers>
+                                {result.factChecks.map((fc) => (
+                                  <ListItem
+                                    key={fc.url}
+                                    label={fc.claim}
+                                    description={
+                                      <HStack gap={1} vAlign="center" wrap="wrap">
+                                        <Text type="supporting" weight="semibold">{fc.rating}</Text>
+                                        <ChevronRight size={12} aria-hidden />
+                                        <Text type="supporting" color="secondary">{fc.publisher}</Text>
+                                      </HStack>
+                                    }
+                                    endContent={ratingIcon(fc.rating)}
+                                    href={fc.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  />
+                                ))}
+                              </List>
+                            ) : (
+                              <Text color="secondary" textWrap="pretty">None found. Most stories have never been fact checked, so this says nothing either way.</Text>
+                            )}
+                          </VStack>
+                        </>
+                      )}
                       <Divider />
                       <HStack gap={3} vAlign="center" hAlign="between" wrap="wrap">
                         <Button label="Check another article" variant="secondary" icon={<RotateCcw size={16} />} onClick={reset} />
@@ -273,8 +328,11 @@ export default function Home() {
               )}
               </>
             )}
+            </ViewTransition>
           </VStack>
 
+          {/* Own transition group, so the sections below slide when the card resizes instead of ghosting in the page crossfade. */}
+          <ViewTransition>
           <Section id="how-it-works" variant="transparent" padding={0}>
             <VStack gap={4}>
               <Heading level={2}>How it works</Heading>
@@ -292,7 +350,7 @@ export default function Home() {
                     , 72,134 English articles from four public datasets
                   </MetadataListItem>
                   <MetadataListItem label="Test accuracy">92.6% on articles held out from training</MetadataListItem>
-                  <MetadataListItem label="Where it runs">On this server, nothing goes to third party services</MetadataListItem>
+                  <MetadataListItem label="Where it runs">The score is computed on this server. Only the headline goes to Google, to look up fact checks</MetadataListItem>
                   <MetadataListItem label="Your data">Links are checked on the fly and not saved</MetadataListItem>
                 </MetadataList>
               </Card>
@@ -322,6 +380,7 @@ export default function Home() {
               <Link href="/privacy">Privacy policy</Link>
             </Text>
           </VStack>
+          </ViewTransition>
         </VStack>
       </Center>
     </>
