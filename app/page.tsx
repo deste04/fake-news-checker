@@ -34,11 +34,11 @@ type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: n
 /** "Headline | Site" or "Headline - Site" → "Headline". ponytail: drops anything after the first " - ", fine for most headlines. */
 const headline = (title: string) => title.split(/\s[|–—-]\s/)[0].trim();
 
-// Checked on 2026-12-14: style scores Obama 3% fake, Pope 60% (a debunk, so it only leans fake). Both sites allow text and data mining (Snopes reserves it).
-// Swap them if the pages go away or the sites start reserving it.
+// Checked on 2026-12-14: style scores Obama 3% fake, Grinch 98%. Both sites allow text and data mining (Snopes reserves it).
+// The fake one is satire, made up on purpose, so no real outlet is called fake. Swap them if the pages go away.
 const EXAMPLES = [
   { label: "Obama succeeds Bush", url: "https://en.wikinews.org/wiki/Obama_succeeds_Bush_as_44th_president_of_the_United_States" },
-  { label: "Pope endorses Trump", url: "https://www.factcheck.org/2016/10/did-the-pope-endorse-trump/" },
+  { label: "Grinch stole Kwanzaa", url: "https://babylonbee.com/news/authorities-confirm-grinch-stole-kwanzaa-last-year-but-no-one-noticed" },
 ];
 const countupPlugins = [countup()];
 
