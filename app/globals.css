@@ -73,3 +73,84 @@ html[data-scrolled] .site-nav {
     animation: none !important;
   }
 }
+
+/* Home entrance: title, input and sections rise in one after another (--i sets the order). */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(16px); }
+}
+.rise {
+  animation: rise 600ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.world-map {
+  animation: map-in 1.2s ease-out both;
+}
+@keyframes map-in {
+  from { opacity: 0; }
+}
+
+/* The card clips its own snapshots while it resizes: old content slides out of sight behind its edges
+   instead of painting over the sections below. 12px is the card's radius (--radius-container, not readable from this pseudo-element). */
+::view-transition-group(.hero-card) {
+  overflow: clip;
+  border-radius: 12px;
+}
+
+/* Status line: the old text slides up and out, the verdict slides in from below. */
+@keyframes status-out {
+  to { opacity: 0; transform: translateY(-24px); }
+}
+@keyframes status-in {
+  from { opacity: 0; transform: translateY(24px); }
+}
+::view-transition-old(.status-out) {
+  animation: status-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.status-in) {
+  animation: status-in 360ms cubic-bezier(0.2, 0, 0, 1) 120ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .world-map { animation: none; }
+}
+
+/* A soft light travels along the link input's border while the input is idle:
+   this is where to start. It fades out while the input has focus and comes back on blur. The ring is masked down to its 1.5px padding; the light rides offset-path at constant speed. */
+.input-hint {
+  position: relative;
+}
+.input-hint-ring {
+  position: absolute;
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: 13px;
+  pointer-events: none;
+  z-index: 1;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  transition: opacity 400ms ease;
+}
+@starting-style {
+  .input-hint-ring { opacity: 0; }
+}
+.input-hint:focus-within .input-hint-ring {
+  opacity: 0;
+}
+.input-hint-ring > span {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 220px;
+  height: 220px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-text-primary) 95%, transparent), transparent);
+  offset-path: border-box;
+  offset-rotate: 0deg;
+  animation: input-hint 5s linear infinite;
+  will-change: offset-distance;
+}
+@keyframes input-hint {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .input-hint-ring { display: none; }
+}

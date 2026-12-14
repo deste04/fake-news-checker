@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState, ViewTransition } from "react";
+import { startTransition, useEffect, useState, ViewTransition, type CSSProperties } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
@@ -77,7 +77,8 @@ export default function Home() {
 
   // example: a link from EXAMPLES, checked right away without waiting for state to update.
   async function verify(example?: string) {
-    if ((!example && !urlOk) || busy) return;
+    if (busy) return;
+    if (!example && !urlOk) return document.getElementById("article-link-input")?.focus();
     const link = example ?? url.trim();
     startTransition(() => {
       setBusy(true);
@@ -141,7 +142,7 @@ export default function Home() {
       <Center axis="horizontal" padding={6}>
         <VStack gap={10} width="100%" maxWidth={720}>
           <VStack gap={4}>
-            <VStack gap={2}>
+            <VStack gap={2} className="rise" style={{ "--i": 0 } as CSSProperties}>
               <Text as="h1" type="display-2" textWrap="balance">
                 Does this article read like fake news?
               </Text>
@@ -152,7 +153,8 @@ export default function Home() {
 
             {/* The result takes the input card's place; "Check another article" brings the input back.
                 State changes run in startTransition, so ViewTransition crossfades the swap and grows the card instead of jumping. */}
-            <ViewTransition>
+            <div className="rise" style={{ "--i": 1 } as CSSProperties}>
+            <ViewTransition default="hero-card">
             {busy || result ? (
               <Card variant={busy ? "default" : fake ? "red" : "green"} elevation="med" padding={6} aria-live="polite">
                 <VStack gap={6}>
@@ -165,9 +167,9 @@ export default function Home() {
                           <span style={{ display: "flex", color: busy ? undefined : `var(--color-text-${fake ? "red" : "green"})` }}>
                             {busy ? <Scan size={32} /> : fake ? <ShieldAlert size={32} strokeWidth={2.25} /> : <ShieldCheck size={32} strokeWidth={2.25} />}
                           </span>
-                          <Text as="h2" type="display-3" weight="semibold">
-                            <TextMorph>{status}</TextMorph>
-                          </Text>
+                          <ViewTransition key={status} enter="status-in" exit="status-out">
+                            <Text as="h2" type="display-3" weight="semibold">{status}</Text>
+                          </ViewTransition>
                         </HStack>
                         <Text color="secondary" textWrap="pretty">
                           {busy
@@ -280,21 +282,25 @@ export default function Home() {
                       statusVariant="attached"
                       status={url.trim() && !urlOk ? { type: "warning", message: "Enter a full link, starting with https://" } : undefined}
                     >
-                    <InputGroup label="Article link" isLabelHidden size="lg" style={{ height: 56, fontSize: 17 }}>
+                    <div className="input-hint">
+                    <span className="input-hint-ring" aria-hidden><span /></span>
+                    <InputGroup label="Article link" isLabelHidden size="lg" style={{ height: 56, fontSize: 17, "--radius-element": "var(--radius-container)" } as CSSProperties}>
                       <TextInput
                         type="url"
                         label="Article link"
                         isLabelHidden
                         startIcon={<Link2 size={20} />}
-                        placeholder="Paste a news article link"
+                        placeholder="Paste an article link"
                         value={url}
                         onChange={setUrl}
                         onEnter={() => verify()}
                         hasClear
+                        id="article-link-input"
                         controlStyle={{ paddingInline: "clamp(12px, 2vw, 20px)" }}
                       />
-                      <Button label="Check article" variant="primary" icon={<ScanSearch size={18} />} isLoading={busy} isDisabled={!url.trim()} onClick={() => verify()} style={{ paddingInline: "clamp(14px, 2.5vw, 28px)" }} />
+                      <Button label="Check" variant="primary" icon={<ScanSearch size={18} />} onClick={() => verify()} style={{ paddingInline: "clamp(14px, 2.5vw, 28px)" }} />
                     </InputGroup>
+                    </div>
                     </Field>
                     <HStack gap={2} vAlign="center" wrap="wrap">
                       <Text type="supporting" color="secondary">Try</Text>
@@ -331,10 +337,12 @@ export default function Home() {
               </>
             )}
             </ViewTransition>
+            </div>
           </VStack>
 
           {/* Own transition group, so the sections below slide when the card resizes instead of ghosting in the page crossfade. */}
           <ViewTransition>
+          <VStack gap={10} className="rise" style={{ "--i": 2 } as CSSProperties}>
           <Section id="how-it-works" variant="transparent" padding={0}>
             <VStack gap={4}>
               <Heading level={2}>How it works</Heading>
@@ -381,6 +389,7 @@ export default function Home() {
               Veritas gives a statistical estimate and can be wrong. Dataset: Verma et al., WELFake, IEEE Transactions on Computational Social Systems, 2021.{" "}
               <Link href="/privacy">Privacy policy</Link>
             </Text>
+          </VStack>
           </VStack>
           </ViewTransition>
         </VStack>
