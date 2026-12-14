@@ -28,7 +28,7 @@ curl -X POST localhost:3000/api/verify \
 ```
 
 ```json
-{ "verdict": "fake", "fakeProbability": 0.97, "confidence": 0.97, "words": 412, "lang": "en", "excerpt": "...", "title": "..." }
+{ "verdict": "fake", "fakeProbability": 0.97, "confidence": 0.97, "words": 412, "lang": "en", "excerpt": "...", "title": "...", "thumbnail": "data:image/jpeg;base64,..." }
 ```
 
 Errors: `400` no input, `422` link unreadable or text under 30 words.

@@ -4,6 +4,7 @@ import { startTransition, useEffect, useState, ViewTransition, type CSSPropertie
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { Center } from "@astryxdesign/core/Center";
 import { Divider } from "@astryxdesign/core/Divider";
 import { Grid } from "@astryxdesign/core/Grid";
@@ -19,6 +20,7 @@ import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Section } from "@astryxdesign/core/Section";
 import { StackItem } from "@astryxdesign/core/Stack";
 import { Text } from "@astryxdesign/core/Text";
+import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { VStack } from "@astryxdesign/core/VStack";
@@ -27,7 +29,7 @@ import { Scan } from "loading-dev";
 import { TextMorph } from "torph/react";
 import { countup } from "torph/plugins/countup";
 
-type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; title: string };
+type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; title: string; excerpt: string; thumbnail: string };
 
 /** "Headline | Site" or "Headline - Site" → "Headline". ponytail: drops anything after the first " - ", fine for most headlines. */
 const headline = (title: string) => title.split(/\s[|–—-]\s/)[0].trim();
@@ -49,7 +51,7 @@ const LIMITS = [
   ["Style, not facts", "The score never checks whether a claim is true. A sober, well written fake story can pass as real, and a clumsy true one can look fake."],
   ["English and Italian only", "English articles are scored against US politics from 2015 to 2018, Italian ones against health news. Other languages and topics get unreliable scores."],
   ["Links can include page clutter", "On some sites menus and captions end up in the text and skew the score."],
-  ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded."],
+  ["Some sites block it", "Pages behind a paywall or a bot filter cannot be downloaded: paste their text instead."],
 ];
 
 // Signal bars show how far the score sits from the 50% line.
@@ -98,6 +100,10 @@ export default function Home() {
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // Article text pasted by hand when the link could not be downloaded.
+  const [pasted, setPasted] = useState("");
+  // The paste accordion under the link bar, opened by hand before any error.
+  const [pasteOpen, setPasteOpen] = useState(false);
 
   const urlOk = /^https?:\/\/\S+\.\S+/.test(url.trim());
 
@@ -113,12 +119,22 @@ export default function Home() {
     await run(link);
   }
 
-  async function run(link: string) {
+  // Scores the pasted text; a valid link next to it is kept only to show the source.
+  async function verifyText() {
+    if (busy || !pasted.trim()) return;
+    startTransition(() => {
+      setBusy(true);
+      setError(undefined);
+    });
+    await run(urlOk ? url.trim() : "", pasted.trim());
+  }
+
+  async function run(link: string, text?: string) {
     try {
       const res = await fetch("/api/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: link }),
+        body: JSON.stringify({ url: link, text }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -127,6 +143,8 @@ export default function Home() {
         setBusy(false);
       });
       // Each link check gets its own history entry, so Back returns to the empty form and the result can be shared.
+      // Pasted text is not in the address, so a shared link would not reproduce it: leave the address alone.
+      if (text) return;
       const search = `?url=${encodeURIComponent(link)}`;
       if (location.search !== search) history.pushState(null, "", search);
     } catch (e) {
@@ -143,6 +161,8 @@ export default function Home() {
       setResult(undefined);
       setError(undefined);
       setUrl("");
+      setPasted("");
+      setPasteOpen(false);
     });
     window.scrollTo({ top: 0 });
   }
@@ -202,6 +222,41 @@ export default function Home() {
     : verdictText(fake, score);
   const strength = result && signal(result.confidence);
 
+  // The server needs 30 words: count them here so the button says so before a round trip.
+  const pastedWords = pasted.split(/\s+/).filter(Boolean).length;
+  // Shared by the error banner and the box opened from "Paste the text instead".
+  const checkTextButton = (
+    <Button
+      label="Check text"
+      icon={<ScanSearch size={16} />}
+      endContent={<span className="kbd-hint"><Kbd keys="mod+enter" /></span>}
+      isDisabled={busy || pastedWords < 30}
+      onClick={verifyText}
+    />
+  );
+  // Cmd/Ctrl+Enter checks the text, as the badge on the button says.
+  const wordCount = (
+    <Text type="supporting" color="secondary" hasTabularNumbers aria-live="polite">
+      {pastedWords < 30 ? `${pastedWords} of 30 words needed` : `${pastedWords.toLocaleString("en-US")} words`}
+    </Text>
+  );
+  const pasteArea = (
+    <div onKeyDown={(e) => e.key === "Enter" && (e.metaKey || e.ctrlKey) && verifyText()}>
+      <TextArea
+        label="Article text"
+        isLabelHidden
+        value={pasted}
+        onChange={setPasted}
+        rows={6}
+        placeholder="Paste the article text here"
+        hasAutoFocus
+        containerClassName="paste-box"
+        // Bare text area: no frame or fill of its own, the surrounding box is the frame. Text lines up with the box's.
+        controlStyle={{ border: "none", background: "transparent", boxShadow: "none", outline: "none", paddingInline: 0, "--_textarea-inline-padding": "0px" } as CSSProperties}
+      />
+    </div>
+  );
+
   return (
     <>
 
@@ -241,12 +296,10 @@ export default function Home() {
                             </span>
                           </ViewTransition>
                         </HStack>
-                        <Text color={!busy && result?.title ? "primary" : "secondary"} textWrap="pretty" maxLines={2}>
+                        <Text color="secondary" textWrap="pretty" maxLines={2}>
                           {busy
                             ? "Usually takes a few seconds"
-                            : result?.title
-                              ? headline(result.title)
-                              : fake
+                            : fake
                               ? "The writing style matches the fake news it was trained on. Not a fact check."
                               : "The writing style matches real reporting. Not a fact check."}
                         </Text>
@@ -282,12 +335,31 @@ export default function Home() {
 
                   {result && strength && !busy && (
                     <>
+                      {/* The article itself, like a link preview: site, headline, opening lines. Only for downloaded pages, which have a title. */}
+                      {result.title && (
+                        <a href={result.url} target="_blank" rel="noreferrer" className="article-preview">
+                          {/* Page's own og:image, inlined by the server; left out when the site has none. */}
+                          {/* eslint-disable-next-line @next/next/no-img-element -- a data URI, nothing for next/image to optimise */}
+                          {result.thumbnail && <img src={result.thumbnail} alt="" className="article-preview-thumb" />}
+                          <VStack gap={2} style={{ minWidth: 0, flex: 1 }}>
+                            {/* The external-link glyph replaces the old "Open on" button: it says where a click goes. */}
+                            <HStack gap={2} vAlign="center" hAlign="between">
+                              <Text hasCapsize type="supporting" color="secondary">{new URL(result.url).hostname.replace(/^www\./, "")}</Text>
+                              <SquareArrowOutUpRight size={14} color="var(--color-text-secondary)" aria-label="Opens in a new tab" />
+                            </HStack>
+                            <span className="article-preview-title">
+                              <Text weight="semibold" textWrap="pretty" maxLines={2}>{headline(result.title)}</Text>
+                            </span>
+                            <Text type="supporting" color="secondary" textWrap="pretty" maxLines={2}>{result.excerpt}</Text>
+                          </VStack>
+                        </a>
+                      )}
                       <Divider />
                       <Grid columns={{ minWidth: 150, max: 3 }} gap={4}>
                         {[
                           { label: "Signal", value: strength.label, icon: <strength.Icon size={14} />, info: "How far the score sits from 50%. Strong means the style clearly leans one way, weak means it is a close call." },
                           { label: "Words read", value: result.words.toLocaleString("en-US"), icon: <FileText size={14} />, info: "Words found in the article's paragraphs. The model scores the first 300." },
-                          { label: "Source", value: new URL(result.url).hostname.replace(/^www\./, ""), icon: <Link2 size={14} />, info: "The site the article was downloaded from. Its reputation is not part of the score." },
+                          { label: "Source", value: result.url ? new URL(result.url).hostname.replace(/^www\./, "") : "Pasted text", icon: <Link2 size={14} />, info: "The site the article was downloaded from. Its reputation is not part of the score." },
                         ].map(({ label, value, icon, info }) => (
                           <VStack key={label} gap={1}>
                             <HStack gap={1} vAlign="center">
@@ -305,13 +377,6 @@ export default function Home() {
                           <Button label="Check another article" variant="secondary" icon={<RotateCcw size={16} />} onClick={reset} />
                           <span className="kbd-hint"><Kbd keys="r" /></span>
                         </HStack>
-                        <Button
-                          label={`Open on ${new URL(result.url).hostname.replace(/^www\./, "")}`}
-                          variant="ghost"
-                          href={result.url}
-                          target="_blank"
-                          icon={<SquareArrowOutUpRight size={16} />}
-                        />
                       </HStack>
                     </>
                   )}
@@ -378,14 +443,52 @@ export default function Home() {
                         </Text>
                       </span>
                     </HStack>
+                    {/* For paywalls, blocked sites or text with no link. After an error the banner holds the box instead. */}
+                    {!error && (
+                      <Collapsible
+                        isOpen={pasteOpen}
+                        onOpenChange={(open) => {
+                          // In a transition, like the result card: the box fades in and the sections below slide.
+                          startTransition(() => setPasteOpen(open));
+                          // The content may already be mounted, so autofocus alone would miss the reopen.
+                          if (open) requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(".paste-card textarea")?.focus());
+                        }}
+                        // Arrow ahead of the label, turning down when open: reads as a disclosure at a glance.
+                        chevronPosition="start"
+                        trigger={
+                          <HStack gap={2} vAlign="center" wrap="wrap">
+                            <Text weight="medium">Paste the text instead</Text>
+                            <Text type="supporting" color="secondary">for paywalls and sites that block downloads</Text>
+                          </HStack>
+                        }
+                      >
+                        {pasteOpen && (
+                          <div className="paste-card">
+                            <VStack gap={3}>
+                              {pasteArea}
+                              <HStack hAlign="between" vAlign="center" gap={3}>{wordCount}{checkTextButton}</HStack>
+                            </VStack>
+                          </div>
+                        )}
+                      </Collapsible>
+                    )}
                   </VStack>
 
+              {/* The paste box sits inside the error, open and focused, so the copied text goes in without a click. */}
               {error && (
+                <div className="paste-banner">
                 <Banner
                   status="error"
                   title={error}
-                  description="Some sites block downloads. Try another article."
-                />
+                  description="Some sites block downloads. Copy the article's text from your browser and paste it below."
+                  collapsible={false}
+                >
+                  <VStack gap={3}>
+                    {pasteArea}
+                    <HStack hAlign="between" vAlign="center" gap={3}>{wordCount}{checkTextButton}</HStack>
+                  </VStack>
+                </Banner>
+                </div>
               )}
               </VStack>
             )}

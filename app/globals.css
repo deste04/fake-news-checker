@@ -185,3 +185,23 @@ html[data-scrolled] .site-nav {
     flex: 1 1 100%;
   }
 }
+
+/* The paste box in the error banner keeps a fixed size: no resize grip. */
+.paste-box textarea { resize: none; }
+/* Icon, message and the Check text button share one centre line in the error header. */
+.paste-banner .astryx-banner { align-items: center; }
+
+/* Article preview in the result card: the whole card is the link. Hover underlines the headline, as a link would. */
+/* A light wash of the text colour instead of a dark panel, so the card takes the red or green tint of the result behind it. */
+/* The paste box outside the error uses the same quote look: it holds the article's text too. */
+.article-preview, .paste-card {
+  padding: var(--spacing-4); border-radius: 0 var(--radius-container) var(--radius-container) 0;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  /* Left rule as on a quote: the card quotes the article's own headline and opening lines. */
+  border-left: 3px solid color-mix(in srgb, var(--color-text-primary) 35%, transparent);
+}
+.article-preview { display: flex; gap: var(--spacing-4); align-items: center; color: inherit; text-decoration: none; }
+.article-preview-thumb { flex: none; width: 112px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-element); }
+@media (max-width: 480px) { .article-preview-thumb { width: 80px; } }
+.article-preview:hover .article-preview-title { text-decoration: underline; text-underline-offset: 3px; }
+.article-preview:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
