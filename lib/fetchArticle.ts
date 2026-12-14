@@ -18,8 +18,21 @@ async function assertPublic(url: URL) {
   }
 }
 
-const decode = (s: string) =>
-  s.replace(/&nbsp;/g, " ").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;/g, "'");
+// HTML's Latin-1 entities name U+00A0 to U+00FF in order (&egrave; is U+00E8), plus the usual punctuation.
+const LATIN1 =
+  "nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml";
+const ENTITIES: Record<string, string> = {
+  ...Object.fromEntries(LATIN1.split(" ").map((name, i) => [name, String.fromCharCode(0xa0 + i)])),
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", lsquo: "'", rsquo: "'", ldquo: "“", rdquo: "”", ndash: "–", mdash: "—", hellip: "…", euro: "€",
+};
+const codePoint = (n: number, fallback: string) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : fallback);
+export const decode = (s: string) =>
+  s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z0-9]+));/gi, (all, dec, hex, name) =>
+    dec || hex ? codePoint(parseInt(dec ?? hex, dec ? 10 : 16), all) : (ENTITIES[name] ?? all),
+  ).replace(/ /g, " ");
+
+const BOT_WALL =
+  /enable (cookies|javascript)|security service to protect|checking your browser|verify (you are|that you are) (a )?human|just a moment|attention required|access denied|are you a robot|captcha/i;
 
 /** Downloads the page and returns its title and the text of its paragraphs. */
 export async function fetchArticle(raw: string): Promise<{ title: string; text: string }> {
@@ -31,7 +44,8 @@ export async function fetchArticle(raw: string): Promise<{ title: string; text: 
     if (res.status >= 300 && res.status < 400 && next) { url = new URL(next, url); continue; }
     if (!res.ok) throw new Error(`Page not reachable (${res.status})`);
     // Scripts and styles can hold "<p>" inside strings, which would pull code into the text.
-    const html = (await res.text()).slice(0, 2_000_000).replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, "");
+    const page = (await res.text()).slice(0, 2_000_000);
+    const html = page.replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, "");
     const title =
       html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']*)["']/i)?.[1] ??
       html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
@@ -39,7 +53,14 @@ export async function fetchArticle(raw: string): Promise<{ title: string; text: 
     const text = [...html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi)]
       .map((m) => m[1].replace(/<[^>]+>/g, " "))
       .join(" ");
-    return { title: decode(title).replace(/\s+/g, " ").trim(), text: decode(text).replace(/\s+/g, " ").trim() };
+    const result = { title: decode(title).replace(/\s+/g, " ").trim(), text: decode(text).replace(/\s+/g, " ").trim() };
+    // Bot filters (Cloudflare, Gcore, ...) answer with a short challenge page instead of the article: don't score it.
+    if (result.text.length < 1500 && BOT_WALL.test(`${result.title} ${result.text}`))
+      throw new Error("This site blocks automated downloads, so the article could not be read");
+    // Paywalled articles say so in their structured data (a JSON-LD script, so read before scripts are dropped) and send only the standfirst and the menus.
+    if (result.text.length < 1500 && /"isAccessibleForFree"\s*:\s*(false|"false")/i.test(page))
+      throw new Error("This article is behind a paywall, so its text could not be read");
+    return result;
   }
   throw new Error("Too many redirects");
 }
