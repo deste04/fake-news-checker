@@ -12,10 +12,14 @@
   pointer-events: none;
   z-index: -1;
   mask-image: radial-gradient(ellipse 100% 100% at 100% 0%, #000 45%, transparent 90%);
+  /* The map keeps its size and is cropped on the left: scaled down, the dots merge into a blur. */
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
 }
 .world-map svg {
-  display: block;
-  width: 100%;
+  flex: none;
+  width: 980px;
   height: auto;
 }
 @media (max-width: 768px) {
