@@ -24,12 +24,12 @@ import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { VStack } from "@astryxdesign/core/VStack";
-import { FileText, Flag, Info, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium } from "lucide-react";
+import { FileText, Flag, Landmark, Info, Link2, RotateCcw, ScanSearch, ShieldAlert, ShieldCheck, SignalHigh, SquareArrowOutUpRight, SignalLow, SignalMedium } from "lucide-react";
 import { Scan } from "loading-dev";
 import { TextMorph } from "torph/react";
 import { countup } from "torph/plugins/countup";
 
-type Result = { verdict: "fake" | "real"; satire: boolean; fakeProbability: number; confidence: number; words: number; url: string; title: string };
+type Result = { verdict: "fake" | "real"; satire: boolean; fakeProbability: number; confidence: number; words: number; url: string; title: string; sources?: number };
 
 /** "Headline | Site" or "Headline - Site" → "Headline". ponytail: drops anything after the first " - ", fine for most headlines. */
 const headline = (title: string) => title.split(/\s[|–—-]\s/)[0].trim();
@@ -356,11 +356,12 @@ export default function Home() {
                         </a>
                       )}
                       <Divider />
-                      <Grid columns={{ minWidth: 150, max: 3 }} gap={4}>
+                      <Grid columns={{ minWidth: 150, max: 4 }} gap={4}>
                         {[
                           { label: "Signal", value: strength.label, icon: <strength.Icon size={14} />, info: "How far the score sits from 50%. Strong means the style clearly leans one way, weak means it is a close call." },
                           { label: "Words read", value: result.words.toLocaleString("en-US"), icon: <FileText size={14} />, info: "Words found in the article's paragraphs. The model scores the first 300." },
                           { label: "Source", value: result.url ? new URL(result.url).hostname.replace(/^www\./, "") : "Pasted text", icon: <Link2 size={14} />, info: "The site the article was downloaded from. Its reputation is not part of the score." },
+                          { label: "Primary sources", value: result.sources === undefined ? "Not checked" : `${result.sources} linked`, icon: <Landmark size={14} />, info: "Links in the article to government, parliament or court sites and to documents (PDF). A sourced report can read like fake news when its tone is angry. Sources are counted, not checked, and don't change the score." },
                         ].map(({ label, value, icon, info }) => (
                           <VStack key={label} gap={1}>
                             <HStack gap={1} vAlign="center">

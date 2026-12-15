@@ -23,12 +23,13 @@ export async function POST(request: Request) {
   const url = typeof body?.url === "string" ? body.url.trim() : "";
   let text = typeof body?.text === "string" ? body.text.trim() : "";
   let title = "";
+  let sources: number | undefined;
   if (!url && !text) return Response.json({ error: "A link or a text is required" }, { status: 400 });
 
   // Pasted text is scored as is: the link, if any, is only shown as the source.
   if (url && !text) {
     try {
-      ({ title, text } = await fetchArticle(url));
+      ({ title, text, sources } = await fetchArticle(url));
     } catch (e) {
       return Response.json({ error: e instanceof Error ? e.message : "Link could not be read" }, { status: 422 });
     }
@@ -46,5 +47,6 @@ export async function POST(request: Request) {
     words,
     lang,
     title,
+    sources,
   });
 }

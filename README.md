@@ -44,8 +44,10 @@ curl -X POST localhost:3000/api/verify \
 ```
 
 ```json
-{ "verdict": "fake", "fakeProbability": 0.97, "confidence": 0.97, "words": 412, "lang": "en", "title": "..." }
+{ "verdict": "fake", "fakeProbability": 0.97, "confidence": 0.97, "words": 412, "lang": "en", "title": "...", "sources": 3 }
 ```
+
+`sources` counts the article's links to government, parliament or court sites and PDF documents (`lib/fetchArticle.ts`), only for links. It doesn't change the score.
 
 Errors: `400` no input, `422` link unreadable or text under 30 words.
 

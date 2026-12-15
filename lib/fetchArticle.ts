@@ -90,8 +90,24 @@ const paragraphs = (html: string) =>
     .join(" ")
     .trim();
 
-/** Downloads the page and returns its title and the text of its paragraphs. Pages that reserve text and data mining are refused. */
-export async function fetchArticle(raw: string): Promise<{ title: string; text: string }> {
+// Government, parliament and court sites, and documents (PDF): what a sourced report links to.
+// shortcut: a fixed list of hosts, add national ones as articles from new countries come up.
+const PRIMARY_HOST = /(^|\.)(gov|mil)(\.[a-z]{2})?$|\.gov\.[a-z]{2}$|(^|\.)(europa\.eu|governo\.it|camera\.it|senato\.it|gazzettaufficiale\.it|parliament\.uk|courtlistener\.com|documentcloud\.org)$|^comune\.[a-z.-]+\.it$/;
+
+/** Distinct links in the article body that point to a primary source. */
+export function primarySources(body: string, base: URL) {
+  const found = new Set<string>();
+  for (const [, href] of body.matchAll(/<a\b[^>]*?\shref\s*=\s*["']?([^"'\s>]+)/gi)) {
+    try {
+      const u = new URL(decode(href), base);
+      if (/^https?:$/.test(u.protocol) && (PRIMARY_HOST.test(u.hostname) || /\.pdf$/i.test(u.pathname))) found.add(u.href.replace(/#.*$/, ""));
+    } catch {}
+  }
+  return found.size;
+}
+
+/** Downloads the page and returns its title, the text of its paragraphs and how many primary sources the article links. Pages that reserve text and data mining are refused. */
+export async function fetchArticle(raw: string): Promise<{ title: string; text: string; sources: number }> {
   let url = new URL(raw);
   for (let hop = 0; hop < 4; hop++) {
     await assertPublic(url);
@@ -114,7 +130,7 @@ export async function fetchArticle(raw: string): Promise<{ title: string; text: 
     // pages it can't make sense of fall back to every <p> on the page.
     const body = new Readability(parseHTML(html).document).parse()?.content ?? html;
     const text = paragraphs(body) || paragraphs(html);
-    const result = { title: decode(title).replace(/\s+/g, " ").trim(), text: decode(text).replace(/\s+/g, " ").trim() };
+    const result = { title: decode(title).replace(/\s+/g, " ").trim(), text: decode(text).replace(/\s+/g, " ").trim(), sources: primarySources(body, url) };
     // Bot filters (Cloudflare, Gcore, ...) answer with a short challenge page instead of the article: don't score it.
     if (result.text.length < 1500 && BOT_WALL.test(`${result.title} ${result.text}`))
       throw new Error("This site blocks automated downloads, so the article could not be read");
