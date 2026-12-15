@@ -34,11 +34,11 @@ type Result = { verdict: "fake" | "real"; satire: boolean; fakeProbability: numb
 /** "Headline | Site" or "Headline - Site" → "Headline". ponytail: drops anything after the first " - ", fine for most headlines. */
 const headline = (title: string) => title.split(/\s[|–—-]\s/)[0].trim();
 
-// Checked on 2026-12-15: style scores Obama 3% fake, the WHO story 94%. Both sites allow text and data mining (Snopes reserves it).
-// The fake one is satire, made up on purpose, so no real outlet is called fake. Swap them if the pages go away.
+// Checked on 2026-12-15: style scores Obama 3% fake, the Natural News piece 98%. Both sites allow text and data mining (Snopes reserves it).
+// Satire would now show as "Satire site", so the fake one is a real misinformation outlet. Swap them if the pages go away.
 const EXAMPLES = [
   { label: "Obama succeeds Bush", url: "https://en.wikinews.org/wiki/Obama_succeeds_Bush_as_44th_president_of_the_United_States" },
-  { label: "WHO on coronavirus", url: "https://babylonbee.com/news/scientists-confirm-coronavirus-only-spreads-at-conservative-protests" },
+  { label: "AI exposes corruption", url: "https://www.naturalnews.com/2026-12-14-open-source-ai-is-revealing-govt-corruption.html" },
 ];
 const countupPlugins = [countup()];
 
