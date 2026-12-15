@@ -1,8 +1,24 @@
 # Veritas
 
-Paste a news link and Veritas tells you whether it reads like real reporting or fake news. A small TensorFlow model, trained on the WELFake dataset, scores the writing style.
+[![Live demo](https://img.shields.io/badge/demo-live-brightgreen)](https://isitfake-news.vercel.app)
+[![License: MIT with attribution](https://img.shields.io/badge/license-MIT%20with%20attribution-blue)](LICENSE)
+
+Paste a news link and Veritas tells you whether it reads like real reporting or fake news. A small TensorFlow model, trained on the WELFake dataset, scores the writing style. Works in English and Italian.
+
+**[Try it: isitfake-news.vercel.app](https://isitfake-news.vercel.app)**
+
+[![Veritas](https://isitfake-news.vercel.app/opengraph-image)](https://isitfake-news.vercel.app)
+
+Two examples:
+
+- [A Wikinews report on Obama succeeding Bush](https://isitfake-news.vercel.app/?url=https%3A%2F%2Fen.wikinews.org%2Fwiki%2FObama_succeeds_Bush_as_44th_president_of_the_United_States): 3% fake
+- [A Natural News piece on AI and government corruption](https://isitfake-news.vercel.app/?url=https%3A%2F%2Fwww.naturalnews.com%2F2026-12-14-open-source-ai-is-revealing-govt-corruption.html): 98% fake
 
 It judges style, not facts: a well written false story can pass as real.
+
+## Contributing
+
+Issues and pull requests are welcome. Good places to start: a model for another language, more satire sites, better accuracy on outlets the model has never seen. Run the self-check (`npx tsx lib/fetchArticle.check.ts`) and `npm run lint` before opening a PR.
 
 ## Run it
 
