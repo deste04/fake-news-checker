@@ -139,6 +139,8 @@ html[data-scrolled] .site-nav {
   border-radius: 13px;
   pointer-events: none;
   z-index: 1;
+  /* The mask hides the 220px light past the ring but it still counts as scrollable overflow, which made the page scroll sideways on narrow windows. */
+  overflow: clip;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   transition: opacity 400ms ease;
 }
