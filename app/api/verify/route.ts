@@ -3,6 +3,21 @@ import { predictFake } from "@/lib/model";
 
 const MIN_WORDS = 30;
 
+// Satire mimics wire-service style, so the style model calls it real. ponytail: a fixed list, add sites as they come up.
+const SATIRE = new Set([
+  "babylonbee.com", "theonion.com", "clickhole.com", "thebeaverton.com", "newsthump.com", "thedailymash.co.uk",
+  "waterfordwhispersnews.com", "duffelblog.com", "reductress.com", "lercio.it", "ilfattoquotidaino.it",
+  "legiornalismo.com", "theshovel.com.au", "elmundotoday.com", "legorafi.fr", "der-postillon.com",
+]);
+const isSatire = (url: string) => {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return [...SATIRE].some((s) => host === s || host.endsWith(`.${s}`));
+  } catch {
+    return false;
+  }
+};
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const url = typeof body?.url === "string" ? body.url.trim() : "";
@@ -25,6 +40,7 @@ export async function POST(request: Request) {
   const { fake, lang } = await predictFake(text);
   return Response.json({
     verdict: fake >= 0.5 ? "fake" : "real",
+    satire: !!url && isSatire(url),
     fakeProbability: fake,
     confidence: Math.max(fake, 1 - fake),
     words,

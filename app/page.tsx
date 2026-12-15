@@ -29,7 +29,7 @@ import { Scan } from "loading-dev";
 import { TextMorph } from "torph/react";
 import { countup } from "torph/plugins/countup";
 
-type Result = { verdict: "fake" | "real"; fakeProbability: number; confidence: number; words: number; url: string; title: string };
+type Result = { verdict: "fake" | "real"; satire: boolean; fakeProbability: number; confidence: number; words: number; url: string; title: string };
 
 /** "Headline | Site" or "Headline - Site" → "Headline". ponytail: drops anything after the first " - ", fine for most headlines. */
 const headline = (title: string) => title.split(/\s[|–—-]\s/)[0].trim();
@@ -216,11 +216,13 @@ export default function Home() {
     return () => removeEventListener("keydown", onKey);
   });
 
-  const fake = result?.verdict === "fake";
+  // A known satire site is made up on purpose, whatever its style scores: shown as fake, with the score kept.
+  const satire = !!result?.satire;
+  const fake = result?.verdict === "fake" || satire;
   const score = busy || !result ? 0 : Math.round(result.fakeProbability * 100);
   const status = busy
     ? "Downloading the page"
-    : verdictText(fake, score);
+    : satire ? "Satire site" : verdictText(fake, score);
   const strength = result && signal(result.confidence);
 
   // The server needs 30 words: count them here so the button says so before a round trip.
@@ -300,7 +302,9 @@ export default function Home() {
                         <Text color="secondary" textWrap="pretty" maxLines={2}>
                           {busy
                             ? "Usually takes a few seconds"
-                            : fake
+                            : satire
+                              ? "This site publishes made-up stories as satire. The score below is its writing style only."
+                              : fake
                               ? "The writing style matches the fake news it was trained on. Not a fact check."
                               : "The writing style matches real reporting. Not a fact check."}
                         </Text>
