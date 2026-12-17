@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   title: { default: "Veritas: fake news checker for any article link", template: "%s | Veritas" },
   description,
   applicationName: "Veritas",
-  // Static PNG at the path iOS also fetches on its own: the generated /apple-icon route was rendered per request and missed by iOS.
-  icons: { apple: "/apple-touch-icon.png" },
+  // Static PNG at the path iOS also fetches on its own. Setting icons here drops app/icon.svg from the head, so it is listed too.
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { title: "Veritas" },
   keywords: ["fake news checker", "fake news detector", "fact check article", "misinformation", "news credibility", "machine learning"],
   alternates: { canonical: "/" },
