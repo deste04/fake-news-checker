@@ -21,7 +21,7 @@ Oggi il sito non ha database, account né cookie, e la pagina privacy lo dichiar
 | Contestazioni | Il pulsante "Contest this result" apre una issue su GitHub | `app/page.tsx` |
 | Dati utente | Nessuno, solo i log tecnici dell'hosting | `app/privacy/page.tsx` |
 | Limiti di uso | Nessuno: l'API è aperta a chiunque | — |
-| Installazione su telefono | Manifest e icona Apple | `app/manifest.ts`, `app/apple-icon.tsx` |
+| Installazione su telefono | Manifest e icona Apple | `app/manifest.ts`, `public/apple-touch-icon.png` |
 
 ## Piani e limiti
 
